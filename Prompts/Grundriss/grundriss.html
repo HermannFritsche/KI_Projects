@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grundriss Aufmaß &amp; Zeichenbrett</title>
+<meta name="claude:search" content="Grundriss-Werkzeug für Bestandsbau ohne Architektenplan. Interaktives Zeichenbrett mit Rastersnap und Wandzeichnen, Aufmaß-Schritt-für-Schritt-Anleitung mit Checkliste, Elektroplan-Ebene mit Steckdosen und Schaltern, DIN-Symbole und Normübersicht. Hilfreich für Hausgrundriss, Raumplanung, Elektroinstallation einzeichnen, Aufmaß Bestandsbau.">
+<style>
+  :root {
+    --bg:#f0f0f0; --surface:#fff; --border:#ddd; --text:#1a1a1a; --muted:#666;
+    --accent:#2563eb; --accent-bg:#eff6ff; --elec:#dc2626; --ok:#16a34a;
+    --r:8px; --hdr:50px; --tabs:42px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  header{height:var(--hdr);background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:14px;}
+  header h1{font-size:15px;font-weight:700;}
+  header p{font-size:12px;color:var(--muted);}
+  .badge{margin-left:auto;font-size:11px;background:var(--accent-bg);color:var(--accent);padding:3px 10px;border-radius:99px;font-weight:600;white-space:nowrap;}
+</style>
+<header>
+  <div>
+    <h1>📐 Grundriss-Vorlage</h1>
+    <p>Bestandsbau ohne Architektenplan aufnehmen & zeichnen</p>
+  </div>
+  <span class="badge">Aufmaß → Grundriss → Elektroplan</span>
+</header>
+
+<style>
+  .tabs{height:var(--tabs);background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:flex-end;}
+  .tbtn{padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
+  .tbtn.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+  .tbtn:hover:not(.on){color:var(--text);}
+  .tab{display:none;}.tab.on{display:block;}
+</style>
+<nav class="tabs">
+  <button class="tbtn on" onclick="showTab('aufmass',this)">📏 Aufmaß-Anleitung</button>
+  <button class="tbtn" onclick="showTab('zeichnen',this)">✏️ Zeichenbrett</button>
+  <button class="tbtn" onclick="showTab('symbole',this)">🔌 Symbole & Normen</button>
+</nav>
+
+<!-- TAB 1 – AUFMASS -->
+<style>
+  #tab-aufmass{padding:24px 20px;max-width:860px;margin:0 auto;}
+  .pg-title{font-size:16px;font-weight:700;margin-bottom:3px;}
+  .pg-sub{font-size:13px;color:var(--muted);margin-bottom:16px;}
+  .info-box{border-radius:var(--r);padding:12px 16px;font-size:13px;line-height:1.6;margin-bottom:16px;}
+  .info-box.green{background:#f0fdf4;border:1px solid #bbf7d0;}
+  .info-box.yellow{background:#fef9c3;border:1px solid #fde047;}
+  .steps{display:grid;gap:14px;}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start;}
+  .snum{width:38px;height:38px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .step h3{font-size:13px;font-weight:700;margin-bottom:6px;}
+  .step li{font-size:12px;color:var(--muted);line-height:1.6;list-style:none;padding-left:14px;position:relative;}
+  .step li::before{content:"›";position:absolute;left:2px;color:var(--accent);}
+  .checklist{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-top:20px;}
+  .checklist h3{font-size:14px;font-weight:700;margin-bottom:12px;}
+  .ci{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;cursor:pointer;}
+  .ci:last-child{border-bottom:none;}
+  .ci input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent);}
+  .ci label{font-size:13px;cursor:pointer;line-height:1.3;}
+  .ci.done label{text-decoration:line-through;color:var(--muted);}
+</style>
+<div id="tab-aufmass" class="tab on">
+  <div class="pg-title">Schritt-für-Schritt: Aufmaß ohne Architektenplan</div>
+  <div class="pg-sub">Mit dieser Anleitung nimmst du alle Maße systematisch auf – Raum für Raum.</div>
+
+  <div class="info-box green">
+    <strong>🧰 Werkzeuge:</strong>&ensp;
+    Zollstock / Rollmaßband (≥ 5 m) &nbsp;·&nbsp;
+    Lasermessgerät (empfohlen ab 3 m) &nbsp;·&nbsp;
+    Notizbuch + Bleistift &nbsp;·&nbsp;
+    Smartphone (Fotos) &nbsp;·&nbsp;
+    Wasserwaage (bei Schrägen)
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="snum">1</div>
+      <div>
+        <h3>Handskizze des Grundrisses anfertigen</h3>
+        <ul>
+          <li>Jeden Raum grob als Rechteck/Polygon skizzieren (Proportionen egal)</li>
+          <li>Alle Räume benennen: Küche, Bad, WZ, SZ, Flur, Keller, Dachboden …</li>
+          <li>Wanddurchbrüche, Türen und Fenster einzeichnen – auch wenn Lage noch unklar</li>
+          <li>Diese Skizze wird die Vorlage zum Eintragen aller Maße</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="snum">2</div>
+      <div>
+        <h3>Außenmaße des Gebäudes erfassen</h3>
+        <ul>
+          <li>Gesamtlänge und Gesamtbreite an allen 4 Seiten messen</li>
+          <li>Bei Versatz, Erker oder Anbau: jeden Abschnitt separat messen</li>
+          <li>Außenwandstärke notieren (erkennbar an der Tiefe der Fensterleibung)</li>
+          <li>Kontrolle: Summe der Innenmaße + Wandstärken = Außenmaß</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="snum">3</div>
+      <div>
+        <h3>Raum für Raum – Innenmaße</h3>
+        <ul>
+          <li>Jede Raumlänge und -breite messen (von Putz zu Putz)</li>
+          <li>Wandstärken zwischen Räumen: Innenwand vs. Außenwand unterscheiden</li>
+          <li>Raumhöhe: Oberkante Fertigfußboden → Unterkante Decke/Abhängung</li>
+          <li>Nischen, Schrägen, Schächte, Vorwandinstallationen separat bemaßen</li>
+          <li>Diagonalmaß messen! Alte Gebäude: Wände sind oft nicht rechtwinklig</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="snum">4</div>
+      <div>
+        <h3>Türöffnungen aufnehmen</h3>
+        <ul>
+          <li>Lichte Breite und Höhe der Öffnung (Rohbaumaß)</li>
+          <li>Abstand der Öffnung von beiden Raumecken (Laibung links + rechts)</li>
+          <li>Anschlagsseite: Wo sind die Scharniere? Links oder rechts?</li>
+          <li>Öffnungsrichtung: in den Raum oder nach außen schlagend?</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="snum">5</div>
+      <div>
+        <h3>Fensteröffnungen aufnehmen</h3>
+        <ul>
+          <li>Lichte Breite und Höhe der Öffnung</li>
+          <li>Brüstungshöhe: Fertigfußboden → Unterkante Öffnung</li>
+          <li>Sturzhöhe: Oberkante Öffnung → Rohdecke</li>
+          <li>Abstand zur nächsten Wandecke (links und rechts)</li>
+          <li>Leibungstiefe = Wandstärke an dieser Stelle</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="snum">6</div>
+      <div>
+        <h3>Bestehende Elektroinstallation dokumentieren</h3>
+        <ul>
+          <li>Position aller Steckdosen: Abstand zu Ecken, Höhe über Fußboden</li>
+          <li>Position aller Lichtschalter: Abstand zur Türseite, Höhe (Norm: 85–105 cm)</li>
+          <li>Alle Beleuchtungsauslässe: Decke und Wand</li>
+          <li>Standort Zählerschrank, Hauptverteiler, alle Unterverteiler</li>
+          <li>Sonderstromkreise: Herd (400V), Waschmaschine, Trockner, EDV, Klimaanlage</li>
+          <li>📸 Fotos von jeder Raumecke und dem Verteiler anfertigen!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box yellow" style="margin-top:20px">
+    💡 <strong>Wichtiger Tipp:</strong> Führe das Aufmaß immer zu zweit durch – eine Person misst, die andere schreibt.
+    Trage Maße sofort in Zentimetern ein. Alte Bauten: immer auch das Diagonalmaß nehmen (erkennt Schieflage).
+  </div>
+
+  <div class="checklist">
+    <h3>✅ Aufmaß-Checkliste (zum Abhaken)</h3>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Handskizze aller Räume erstellt und beschriftet</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Außenmaße: Länge × Breite × alle Versätze gemessen</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Außenwandstärke notiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Alle Raummaße (L × B) + Innenwandstärken</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Raumhöhen pro Stockwerk notiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Türen: Breite, Höhe, Anschlagsseite, Abstand zur Ecke</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Fenster: Breite, Höhe, Brüstungshöhe, Sturzhöhe, Abstand</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Diagonalmaße zur Rechtwinkligkeitskontrolle</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Schornsteine, Schächte, Versorgungsleitungen eingezeichnet</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Steckdosen-Positionen mit Fotos dokumentiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Schalter-Positionen dokumentiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Leuchtenauslässe (Decke + Wand) dokumentiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Verteilerkasten / Zählerschrank fotografiert und bemaßt</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Sonderstromkreise (Herd, WaMa, EDV) notiert</label></div>
+    <div class="ci" onclick="toggleCheck(this)"><input type="checkbox" onclick="event.stopPropagation()"><label>Summenkontrolle: Innenmaße + Wandstärken = Außenmaß ✓</label></div>
+  </div>
+</div>
+
+<!-- TAB 2 – ZEICHENBRETT -->
+<style>
+  #tab-zeichnen{display:none;flex-direction:column;}
+  #tab-zeichnen.on{display:flex;height:calc(100vh - var(--hdr) - var(--tabs));}
+  .toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:46px;}
+  .tgrp{display:flex;gap:3px;padding:0 6px;border-right:1px solid var(--border);align-items:center;}
+  .tgrp:last-child{border-right:none;}
+  .tgrp-lbl{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .tbtn2{padding:5px 9px;border:1px solid var(--border);background:var(--surface);border-radius:6px;cursor:pointer;font-size:11px;white-space:nowrap;transition:background .1s;line-height:1.3;}
+  .tbtn2:hover{background:#f4f4f4;}
+  .tbtn2.arch{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:600;}
+  .tbtn2.elec{background:#fff1f1;border-color:var(--elec);color:var(--elec);font-weight:600;}
+  #labelInput{padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:140px;display:none;}
+  .toggle-lbl{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;}
+  .toggle-lbl input{accent-color:var(--elec);}
+  select.tbtn2{padding:5px 6px;}
+  .canvas-wrap{flex:1;overflow:auto;background:#ccc;cursor:crosshair;}
+  #floor{display:block;background:#fff;}
+  .statusbar{height:24px;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;gap:20px;font-size:11px;color:var(--muted);}
+  #stTool{font-weight:500;color:var(--text);}
+  #titlePanel{flex-shrink:0;background:#f9fafb;border-top:2px solid var(--accent);padding:14px 18px;}
+  .tp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .tp-head strong{font-size:13px;color:var(--text);}
+  .tp-head button{border:none;background:none;cursor:pointer;font-size:20px;line-height:1;color:var(--muted);padding:0 2px;}
+  .tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px 12px;}
+  .tp-f{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;display:block;}
+  .tp-f input,.tp-f select{display:block;width:100%;padding:4px 7px;border:1px solid var(--border);border-radius:5px;font-size:12px;margin-top:3px;background:var(--surface);}
+</style>
+<div id="tab-zeichnen" class="tab">
+  <div class="toolbar">
+    <div class="tgrp">
+      <span class="tgrp-lbl">ARCHITEKTUR</span>
+      <button class="tbtn2 arch" id="bt-wall"   onclick="setTool('wall',this)">— Wand</button>
+      <button class="tbtn2"      id="bt-door"   onclick="setTool('door',this)">🚪 Tür</button>
+      <button class="tbtn2"      id="bt-window" onclick="setTool('window',this)">⬜ Fenster</button>
+      <button class="tbtn2"      id="bt-stair"  onclick="setTool('stair',this)">↑ Treppe</button>
+      <button class="tbtn2"      id="bt-label"  onclick="setTool('label',this)">𝗔 Text</button>
+      <input id="labelInput" type="text" placeholder="Raumname eingeben…" maxlength="30">
+    </div>
+    <div class="tgrp">
+      <span class="tgrp-lbl">ELEKTRO</span>
+      <button class="tbtn2"      id="bt-outlet"  onclick="setTool('outlet',this)">⚡ Dose</button>
+      <button class="tbtn2"      id="bt-outlet2" onclick="setTool('outlet2',this)">⚡ 2-fach</button>
+      <button class="tbtn2"      id="bt-switch"  onclick="setTool('switch',this)">◎ Schalter</button>
+      <button class="tbtn2"      id="bt-light"   onclick="setTool('light',this)">💡 Leuchte</button>
+      <button class="tbtn2"      id="bt-dist"    onclick="setTool('dist',this)">📦 Verteiler</button>
+      <label class="toggle-lbl"><input type="checkbox" id="showElec" checked onchange="render()">sichtbar</label>
+    </div>
+    <div class="tgrp">
+      <span class="tgrp-lbl">MASSSTAB</span>
+      <select class="tbtn2" id="scSel" onchange="updateScale()">
+        <option value="25">1:50 · 25 cm/Kästchen</option>
+        <option value="50">1:100 · 50 cm/Kästchen</option>
+        <option value="100">1:200 · 1 m/Kästchen</option>
+      </select>
+    </div>
+    <div class="tgrp">
+      <button class="tbtn2" onclick="undoLast()" title="Strg+Z">↩ Undo</button>
+      <button class="tbtn2" onclick="clearAll()" style="color:var(--elec)">🗑 Leeren</button>
+      <button class="tbtn2" onclick="savePng()" style="color:var(--ok)">⬇ PNG</button>
+    </div>
+    <div class="tgrp">
+      <span class="tgrp-lbl">SCHRIFTFELD</span>
+      <button class="tbtn2" onclick="toggleTitlePanel()">📋 Schriftfeld</button>
+      <label class="toggle-lbl"><input type="checkbox" id="showFrame" checked onchange="render()">Rahmen</label>
+    </div>
+  </div>
+  <div class="canvas-wrap" id="cWrap">
+    <canvas id="floor" width="1600" height="1000"></canvas>
+  </div>
+  <div id="titlePanel" style="display:none">
+    <div class="tp-head">
+      <strong>📋 Schriftfeld — DIN 6771 / ISO 7200</strong>
+      <button onclick="toggleTitlePanel()">×</button>
+    </div>
+    <div class="tp-grid">
+      <label class="tp-f">FIRMA / AUFTRAGGEBER<input id="tb-firma" type="text" placeholder="z.B. Mustermann GbR" oninput="render()"></label>
+      <label class="tp-f">ZEICHNUNGS-NR.<input id="tb-nr" type="text" placeholder="z.B. EG-01-A" oninput="render()"></label>
+      <label class="tp-f">OBJEKT / LIEGENSCHAFT<input id="tb-objekt" type="text" placeholder="z.B. EFH Musterstr. 1" oninput="render()"></label>
+      <label class="tp-f">REVISION<input id="tb-rev" type="text" value="A" oninput="render()"></label>
+      <label class="tp-f">TITEL / BEZEICHNUNG<input id="tb-titel" type="text" placeholder="z.B. Erdgeschoss Grundriss" oninput="render()"></label>
+      <label class="tp-f">BEARBEITER<input id="tb-bearb" type="text" placeholder="Kürzel" oninput="render()"></label>
+      <label class="tp-f">DATUM<input id="tb-datum" type="text" oninput="render()"></label>
+      <label class="tp-f">MAßSTAB<select id="tb-mst" onchange="render()"><option>1:50</option><option>1:100</option><option>1:200</option></select></label>
+      <label class="tp-f">FORMAT<select id="tb-format" onchange="render()"><option>A3</option><option>A2</option><option>A1</option><option>A0</option><option>A4</option></select></label>
+      <label class="tp-f">BLATT<input id="tb-blatt" type="text" value="1" style="max-width:60px" oninput="render()"></label>
+      <label class="tp-f">VON<input id="tb-von" type="text" value="1" style="max-width:60px" oninput="render()"></label>
+    </div>
+  </div>
+  <div class="statusbar">
+    <span id="stTool">Werkzeug: Wand — Klick = Startpunkt · 2. Klick = Endpunkt · Rechtsklick/Esc = Fertig</span>
+    <span id="stPos"></span>
+    <span id="stScale" style="margin-left:auto;font-weight:600;color:var(--text)">1:50 · 1 Kästchen = 25 cm · Raster 10px</span>
+    <span>Strg+Z Undo &nbsp;·&nbsp; Esc Abbrechen</span>
+  </div>
+</div>
+
+<!-- TAB 3 – SYMBOLE & NORMEN -->
+<style>
+  #tab-symbole{padding:24px 20px;max-width:860px;margin:0 auto;}
+  .sec-h{font-size:14px;font-weight:700;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--border);}
+  .sec-h.e{border-color:var(--elec);color:var(--elec);}
+  .sym-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  .sym-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;}
+  .sym-card svg{display:block;margin:0 auto 8px;}
+  .sym-name{font-weight:700;font-size:12px;margin-bottom:3px;}
+  .sym-desc{font-size:11px;color:var(--muted);line-height:1.4;}
+  .norm-tbl{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-top:14px;}
+  .norm-tbl h3{font-size:13px;font-weight:700;padding:12px 16px;border-bottom:1px solid var(--border);}
+  .nr{display:flex;justify-content:space-between;padding:7px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;}
+  .nr:last-child{border-bottom:none;}
+  .nr span:first-child{font-weight:600;color:var(--accent);}
+  .nr span:last-child{color:var(--muted);}
+  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+  .zone{padding:12px;border-radius:var(--r);text-align:center;border:1px solid;}
+  .zone .zn{font-size:11px;font-weight:700;margin-bottom:4px;}
+  .zone .zd{font-size:11px;color:var(--muted);line-height:1.4;}
+</style>
+<div id="tab-symbole" class="tab">
+  <div class="pg-title">Symbole &amp; Normen</div>
+  <div class="pg-sub">DIN-konforme Darstellungen für Grundriss und Elektroinstallationsplan</div>
+
+  <div class="sec-h">Grundriss-Symbole (Architektur, DIN 1356)</div>
+  <div class="sym-grid">
+    <div class="sym-card">
+      <svg width="90" height="40" viewBox="0 0 90 40"><rect x="5" y="14" width="80" height="12" fill="#222"/></svg>
+      <div class="sym-name">Außenwand</div>
+      <div class="sym-desc">Dicke Linie, gefüllt (≥ 240 mm Wandstärke)</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="40" viewBox="0 0 90 40"><rect x="5" y="17" width="80" height="6" fill="#444"/></svg>
+      <div class="sym-name">Innenwand</div>
+      <div class="sym-desc">Dünnere Linie (&lt; 240 mm), einfach oder doppelt</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <line x1="10" y1="62" x2="80" y2="62" stroke="#222" stroke-width="4"/>
+        <line x1="10" y1="62" x2="10" y2="20" stroke="#222" stroke-width="4"/>
+        <path d="M 10 20 Q 10 62 50 62" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="10" y1="20" x2="50" y2="62" stroke="#aaa" stroke-width="1"/>
+      </svg>
+      <div class="sym-name">Tür (einflügelig)</div>
+      <div class="sym-desc">Linie + Viertelkreis = Öffnungsbereich</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="40" viewBox="0 0 90 40">
+        <line x1="5" y1="12" x2="5" y2="28" stroke="#222" stroke-width="4"/>
+        <line x1="85" y1="12" x2="85" y2="28" stroke="#222" stroke-width="4"/>
+        <line x1="5" y1="12" x2="85" y2="12" stroke="#999" stroke-width="1"/>
+        <line x1="5" y1="20" x2="85" y2="20" stroke="#999" stroke-width="1.5"/>
+        <line x1="5" y1="28" x2="85" y2="28" stroke="#999" stroke-width="1"/>
+      </svg>
+      <div class="sym-name">Fenster</div>
+      <div class="sym-desc">Dreifachlinie in Wandöffnung (Rahmen + Flügel)</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <rect x="10" y="10" width="30" height="50" fill="none" stroke="#222" stroke-width="2"/>
+        <line x1="10" y1="20" x2="40" y2="20" stroke="#bbb" stroke-width="1"/>
+        <line x1="10" y1="30" x2="40" y2="30" stroke="#bbb" stroke-width="1"/>
+        <line x1="10" y1="40" x2="40" y2="40" stroke="#bbb" stroke-width="1"/>
+        <line x1="10" y1="50" x2="40" y2="50" stroke="#bbb" stroke-width="1"/>
+        <text x="62" y="38" font-size="9" fill="#666" text-anchor="middle">↑ auf</text>
+      </svg>
+      <div class="sym-name">Treppe</div>
+      <div class="sym-desc">Stufenlinien + Pfeil in Aufstiegsrichtung</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="40" viewBox="0 0 90 40">
+        <rect x="5" y="8" width="80" height="24" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="5,3"/>
+        <text x="45" y="23" font-size="9" fill="#999" text-anchor="middle">Öffnung/Nische</text>
+      </svg>
+      <div class="sym-name">Wandöffnung / Nische</div>
+      <div class="sym-desc">Gestrichelt oder ohne Wandfüllung</div>
+    </div>
+  </div>
+
+  <div class="sec-h e">Elektro-Symbole (DIN VDE / DIN EN 60617)</div>
+  <div class="sym-grid">
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <circle cx="45" cy="40" r="14" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <line x1="45" y1="26" x2="45" y2="16" stroke="#dc2626" stroke-width="2"/>
+        <line x1="39" y1="30" x2="39" y2="22" stroke="#dc2626" stroke-width="1.5"/>
+        <line x1="51" y1="30" x2="51" y2="22" stroke="#dc2626" stroke-width="1.5"/>
+      </svg>
+      <div class="sym-name">Steckdose (1-fach)</div>
+      <div class="sym-desc">Kreis mit Kontaktstiften und Schutzleiter-Strich</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <circle cx="34" cy="40" r="12" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <circle cx="56" cy="40" r="12" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <line x1="34" y1="28" x2="34" y2="19" stroke="#dc2626" stroke-width="1.5"/>
+        <line x1="56" y1="28" x2="56" y2="19" stroke="#dc2626" stroke-width="1.5"/>
+      </svg>
+      <div class="sym-name">Steckdose (2-fach)</div>
+      <div class="sym-desc">Zwei überlappende Kreise; 3-fach = Dreieck</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <circle cx="45" cy="40" r="14" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <line x1="45" y1="26" x2="45" y2="54" stroke="#dc2626" stroke-width="2"/>
+        <line x1="31" y1="40" x2="45" y2="40" stroke="#dc2626" stroke-width="2"/>
+      </svg>
+      <div class="sym-name">Ausschalter</div>
+      <div class="sym-desc">Halbierter Kreis; kleiner Strich = Wechselschalter</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <circle cx="45" cy="40" r="16" fill="#fff" stroke="#dc2626" stroke-width="2"/>
+        <circle cx="45" cy="40" r="4" fill="#dc2626"/>
+        <line x1="45" y1="24" x2="45" y2="14" stroke="#dc2626" stroke-width="2"/>
+      </svg>
+      <div class="sym-name">Deckenleuchte</div>
+      <div class="sym-desc">Kreis mit Punkt = Deckenauslass; Strich = Leitung</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <rect x="20" y="28" width="50" height="24" rx="3" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <line x1="20" y1="40" x2="10" y2="40" stroke="#dc2626" stroke-width="1.5"/>
+        <text x="45" y="44" text-anchor="middle" font-size="9" fill="#dc2626" font-weight="700">UV 1</text>
+      </svg>
+      <div class="sym-name">Unterverteiler (UV)</div>
+      <div class="sym-desc">Rechteck mit Nummer; Hauptverteiler = HV</div>
+    </div>
+    <div class="sym-card">
+      <svg width="90" height="70" viewBox="0 0 90 70">
+        <rect x="10" y="22" width="70" height="30" rx="3" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <line x1="10" y1="37" x2="80" y2="37" stroke="#dc2626" stroke-width="1" stroke-dasharray="4,2"/>
+        <text x="45" y="33" text-anchor="middle" font-size="8" fill="#dc2626">ZS / HAK</text>
+        <text x="45" y="47" text-anchor="middle" font-size="8" fill="#dc2626">Zählerschrank</text>
+      </svg>
+      <div class="sym-name">Zählerschrank</div>
+      <div class="sym-desc">Großes Rechteck mit HAK, Zähler, Verteilung</div>
+    </div>
+  </div>
+
+  <div class="sec-h">Wichtige Normen (Wohnbau Deutschland)</div>
+  <div class="norm-tbl">
+    <h3>📋 DIN VDE &amp; DIN-Normen Elektroinstallation</h3>
+    <div class="nr"><span>DIN 18015-1</span><span>Mindestausstattung Wohngebäude (Steckdosenanzahl je Raum)</span></div>
+    <div class="nr"><span>DIN 18015-2</span><span>Art und Umfang der Leitungsverlegung</span></div>
+    <div class="nr"><span>DIN 18015-3</span><span>Leitungsführungsplanung (Installationszonen)</span></div>
+    <div class="nr"><span>DIN VDE 0100-410</span><span>Schutzmaßnahmen gegen elektrischen Schlag</span></div>
+    <div class="nr"><span>DIN VDE 0100-520</span><span>Auswahl und Verlegung von Leitungen</span></div>
+    <div class="nr"><span>DIN VDE 0100-600</span><span>Erstprüfung elektrischer Anlagen</span></div>
+    <div class="nr"><span>VDE AR N 4100</span><span>Anschluss ans öffentliche Niederspannungsnetz</span></div>
+  </div>
+
+  <div class="sec-h e">Schutzbereichszonen im Badezimmer (DIN VDE 0100-701)</div>
+  <div class="zone-grid">
+    <div class="zone" style="background:#fef2f2;border-color:#fca5a5">
+      <div class="zn" style="color:#dc2626">Zone 0 – Im Becken</div>
+      <div class="zd">IP X7 · Nur 12V SELV · Kein 230V!</div>
+    </div>
+    <div class="zone" style="background:#fff7ed;border-color:#fdba74">
+      <div class="zn" style="color:#ea580c">Zone 1 – Direkt darüber</div>
+      <div class="zd">Höhe 2,25 m · IP X4 · 230V nur Festanschluss</div>
+    </div>
+    <div class="zone" style="background:#fffbeb;border-color:#fde68a">
+      <div class="zn" style="color:#ca8a04">Zone 2 – 60 cm Abstand</div>
+      <div class="zd">60 cm seitlich · IP X4 · Rasiersteckdose (Trenntrafo) erlaubt</div>
+    </div>
+  </div>
+
+  <div class="info-box green" style="margin-top:20px;font-size:12px;">
+    <strong>⚠️ Hinweis:</strong> Elektroinstallationspläne für Neu- und Umbaumaßnahmen müssen von einem konzessionierten Elektrofachbetrieb geprüft und abgenommen werden.
+  </div>
+</div>
+
+<script>
+function showTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+function toggleCheck(el){
+  const cb=el.querySelector('input');
+  cb.checked=!cb.checked;
+  el.classList.toggle('done',cb.checked);
+}
+
+const canvas=document.getElementById('floor');
+const ctx=canvas.getContext('2d');
+const GRID=10;
+let scaleCm=25,tool='wall',drawing=false,startPt=null;
+let mousePt={x:0,y:0},walls=[],syms=[],hist=[];
+const ELEC=new Set(['outlet','outlet2','switch','light','dist']);
+const TIPS={
+  wall:'Wand — Klick = Startpunkt · 2. Klick = Endpunkt · Rechtsklick/Esc = Fertig',
+  door:'Tür — Klick zum Platzieren',window:'Fenster — Klick zum Platzieren',
+  stair:'Treppe — Klick zum Platzieren',label:'Text — Raumname eingeben, dann Klick',
+  outlet:'Steckdose — Klick zum Platzieren',outlet2:'2-fach-Dose — Klick zum Platzieren',
+  switch:'Schalter — Klick zum Platzieren',light:'Leuchte — Klick zum Platzieren',
+  dist:'Verteiler — Klick zum Platzieren'
+};
+function snap(x,y){return{x:Math.round(x/GRID)*GRID,y:Math.round(y/GRID)*GRID};}
+function cpt(e){const r=canvas.getBoundingClientRect();return snap(e.clientX-r.left,e.clientY-r.top);}
+function saveH(){hist.push({walls:JSON.parse(JSON.stringify(walls)),syms:JSON.parse(JSON.stringify(syms))});if(hist.length>60)hist.shift();}
+
+function setTool(t,btn){
+  tool=t;drawing=false;startPt=null;
+  document.querySelectorAll('.tbtn2').forEach(b=>b.classList.remove('arch','elec'));
+  btn.classList.add(ELEC.has(t)?'elec':'arch');
+  document.getElementById('stTool').textContent='Werkzeug: '+(TIPS[t]||t);
+  const li=document.getElementById('labelInput');
+  li.style.display=t==='label'?'inline-block':'none';
+  if(t==='label')li.focus();
+  render();
+}
+function undoLast(){if(!hist.length)return;const p=hist.pop();walls=p.walls;syms=p.syms;drawing=false;startPt=null;render();}
+function clearAll(){saveH();walls=[];syms=[];drawing=false;startPt=null;render();}
+function updateScale(){
+  scaleCm=parseInt(document.getElementById('scSel').value);
+  const lbl={25:'1:50 · 1 Kästchen = 25 cm',50:'1:100 · 1 Kästchen = 50 cm',100:'1:200 · 1 Kästchen = 1 m'};
+  document.getElementById('stScale').textContent=lbl[scaleCm]+' · Raster 10px';
+  const ms={25:'1:50',50:'1:100',100:'1:200'};const tm=document.getElementById('tb-mst');if(tm)tm.value=ms[scaleCm];
+  render();
+}
+canvas.addEventListener('mousemove',e=>{
+  mousePt=cpt(e);
+  const rx=(mousePt.x/GRID*scaleCm/100).toFixed(2),ry=(mousePt.y/GRID*scaleCm/100).toFixed(2);
+  document.getElementById('stPos').textContent='x = '+rx+' m  ·  y = '+ry+' m';
+  if(drawing)render();
+});
+canvas.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
+  const pt=cpt(e);
+  if(tool==='wall'){
+    if(!drawing){saveH();drawing=true;startPt=pt;}
+    else{walls.push({x1:startPt.x,y1:startPt.y,x2:pt.x,y2:pt.y});startPt=pt;}
+    render();
+  }else if(tool==='label'){
+    const txt=document.getElementById('labelInput').value.trim();
+    if(txt){saveH();syms.push({type:'label',x:pt.x,y:pt.y,text:txt});render();}
+  }else{saveH();syms.push({type:tool,x:pt.x,y:pt.y});render();}
+});
+canvas.addEventListener('dblclick',e=>{if(tool==='wall'&&drawing){drawing=false;startPt=null;render();}});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(tool==='wall'&&drawing){drawing=false;startPt=null;render();}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){drawing=false;startPt=null;render();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z')undoLast();
+});
+
+function drawGrid(){
+  ctx.lineWidth=0.5;ctx.strokeStyle='#e8e8e8';
+  for(let x=0;x<=canvas.width;x+=GRID){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+  for(let y=0;y<=canvas.height;y+=GRID){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+  ctx.strokeStyle='#d0d0d0';ctx.lineWidth=1;
+  for(let x=0;x<=canvas.width;x+=GRID*10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+  for(let y=0;y<=canvas.height;y+=GRID*10){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+}
+function drawWall(x1,y1,x2,y2,prev){
+  ctx.strokeStyle=prev?'#3b82f6':'#1a1a1a';ctx.lineWidth=prev?2:4;ctx.lineCap='square';
+  if(prev)ctx.setLineDash([8,4]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
+  if(!prev){ctx.fillStyle='#1a1a1a';[{x:x1,y:y1},{x:x2,y:y2}].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();});}
+}
+function drawSym(s){
+  if(ELEC.has(s.type)&&!document.getElementById('showElec').checked)return;
+  ctx.save();ctx.translate(s.x,s.y);
+  const ec='#dc2626',ac='#1a1a1a';
+  if(s.type==='door'){
+    ctx.strokeStyle=ac;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(0,0);ctx.lineTo(0,-24);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,24,-Math.PI/2,0);ctx.strokeStyle='#777';ctx.lineWidth=1;ctx.setLineDash([5,3]);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(24,0);ctx.strokeStyle='#aaa';ctx.lineWidth=1;ctx.stroke();
+  }else if(s.type==='window'){
+    ctx.strokeStyle=ac;ctx.lineWidth=2.5;ctx.strokeRect(-28,-7,56,14);
+    ctx.strokeStyle='#888';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(28,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,7);ctx.stroke();
+  }else if(s.type==='stair'){
+    ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.strokeRect(-18,-24,36,48);
+    for(let i=-16;i<24;i+=8){ctx.beginPath();ctx.moveTo(-18,i);ctx.lineTo(18,i);ctx.stroke();}
+    ctx.strokeStyle='#3b82f6';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-20);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-5,-15);ctx.lineTo(0,-22);ctx.lineTo(5,-15);ctx.stroke();
+  }else if(s.type==='label'){
+    ctx.font='bold 13px system-ui';ctx.fillStyle='#1e3a8a';ctx.textAlign='center';
+    ctx.fillText(s.text||'',0,0);
+  }else if(s.type==='outlet'){
+    ctx.strokeStyle=ec;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(0,-18);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-4,-5);ctx.lineTo(-4,-12);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(4,-5);ctx.lineTo(4,-12);ctx.stroke();
+  }else if(s.type==='outlet2'){
+    ctx.strokeStyle=ec;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(-9,0,9,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(9,0,9,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(-9,-16);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(9,-9);ctx.lineTo(9,-16);ctx.stroke();
+  }else if(s.type==='switch'){
+    ctx.strokeStyle=ec;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(0,11);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(0,0);ctx.stroke();
+  }else if(s.type==='light'){
+    ctx.strokeStyle=ec;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=ec;ctx.beginPath();ctx.arc(0,0,3.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(0,-20);ctx.stroke();
+  }else if(s.type==='dist'){
+    ctx.strokeStyle=ec;ctx.lineWidth=1.5;ctx.strokeRect(-20,-13,40,26);
+    ctx.font='bold 8px system-ui';ctx.fillStyle=ec;ctx.textAlign='center';ctx.fillText('UV',0,5);
+  }
+  ctx.restore();
+}
+function drawScaleBar(){
+  const bx=20,by=canvas.height-22;
+  const sq=scaleCm<=25?20:scaleCm<=50?10:5;
+  const barPx=sq*GRID,realM=(sq*scaleCm/100);
+  ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(bx-4,by-14,barPx+60,20);
+  for(let i=0;i<sq;i++){ctx.fillStyle=i%2===0?'#333':'#fff';ctx.fillRect(bx+i*GRID,by-8,GRID,8);}
+  ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(bx,by-8,barPx,8);
+  ctx.font='10px system-ui';ctx.fillStyle='#333';ctx.textAlign='left';
+  ctx.fillText('0',bx,by+5);ctx.fillText(realM.toFixed(1)+' m',bx+barPx+4,by+2);
+}
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawGrid();
+  for(const w of walls)drawWall(w.x1,w.y1,w.x2,w.y2,false);
+  if(drawing&&startPt)drawWall(startPt.x,startPt.y,mousePt.x,mousePt.y,true);
+  for(const s of syms)drawSym(s);
+  drawScaleBar();
+  const sf=document.getElementById('showFrame');if(sf&&sf.checked){drawFrame();drawTitleBlock();}
+  ctx.fillStyle=drawing?'#2563eb':ELEC.has(tool)?'#dc2626':'#555';
+  ctx.beginPath();ctx.arc(mousePt.x,mousePt.y,3,0,Math.PI*2);ctx.fill();
+  if(drawing&&startPt){ctx.strokeStyle='#2563eb';ctx.lineWidth=1;ctx.beginPath();ctx.arc(startPt.x,startPt.y,6,0,Math.PI*2);ctx.stroke();}
+}
+function gTB(id){return String((document.getElementById(id)||{}).value||'');}
+function toggleTitlePanel(){const p=document.getElementById('titlePanel');p.style.display=p.style.display==='none'?'block':'none';}
+function drawFrame(){
+  ctx.strokeStyle='#c0c0c0';ctx.lineWidth=0.5;ctx.setLineDash([]);ctx.strokeRect(4,4,canvas.width-8,canvas.height-8);
+  ctx.strokeStyle='#1a1a1a';ctx.lineWidth=2;ctx.setLineDash([]);
+  ctx.strokeRect(30,15,canvas.width-45,canvas.height-30);
+  const iw=canvas.width-45,ih=canvas.height-30;
+  const cols=Math.round(iw/150),rows=Math.round(ih/100);
+  ctx.font='8px system-ui';ctx.fillStyle='#aaa';
+  for(let i=0;i<cols;i++){const lx=30+(i+0.5)*(iw/cols);ctx.textAlign='center';ctx.fillText(String.fromCharCode(65+i%26),lx,11);}
+  for(let j=0;j<rows;j++){const ly=15+(j+0.5)*(ih/rows);ctx.textAlign='center';ctx.fillText(j+1,19,ly+3);}
+}
+function drawTitleBlock(){
+  const W=360,H=92,rh=23;
+  const x=canvas.width-15-W,y=canvas.height-15-H;
+  ctx.fillStyle='#fff';ctx.fillRect(x,y,W,H);
+  ctx.strokeStyle='#1a1a1a';ctx.lineWidth=2;ctx.strokeRect(x,y,W,H);
+  ctx.lineWidth=0.75;
+  for(let i=1;i<=3;i++){ctx.beginPath();ctx.moveTo(x,y+i*rh);ctx.lineTo(x+W,y+i*rh);ctx.stroke();}
+  const c1=x+200;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c1,y);ctx.lineTo(c1,y+H);ctx.stroke();
+  ctx.lineWidth=0.5;
+  const bc=x+65,dc=x+130;
+  ctx.beginPath();ctx.moveTo(bc,y+rh);ctx.lineTo(bc,y+2*rh);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(dc,y+rh);ctx.lineTo(dc,y+2*rh);ctx.stroke();
+  const vc=x+80;ctx.beginPath();ctx.moveTo(vc,y+2*rh);ctx.lineTo(vc,y+3*rh);ctx.stroke();
+  const p=4;
+  function lbl(t,tx,ty){ctx.font='7px system-ui';ctx.fillStyle='#999';ctx.textAlign='left';ctx.fillText(t,tx,ty);}
+  function val(t,tx,ty,sz){ctx.font=(sz||10)+'px system-ui';ctx.fillStyle='#111';ctx.textAlign='left';ctx.fillText(gTB(t).substring(0,24),tx,ty);}
+  lbl('FIRMA / AUFTRAGGEBER',x+p,y+8);val('tb-firma',x+p,y+rh-5);
+  lbl('ZEICHNUNGS-NR.',c1+p,y+8);val('tb-nr',c1+p,y+rh-5,11);
+  lbl('BEARB.',x+p,y+rh+8);val('tb-bearb',x+p,y+2*rh-5,9);
+  lbl('DATUM',bc+p,y+rh+8);val('tb-datum',bc+p,y+2*rh-5,9);
+  lbl('MAßSTAB',dc+p,y+rh+8);val('tb-mst',dc+p,y+2*rh-5,9);
+  lbl('REVISION',c1+p,y+rh+8);val('tb-rev',c1+p,y+2*rh-5,11);
+  lbl('BLATT',x+p,y+2*rh+8);val('tb-blatt',x+p,y+3*rh-5);
+  lbl('VON',vc+p,y+2*rh+8);val('tb-von',vc+p,y+3*rh-5);
+  lbl('OBJEKT / LIEGENSCHAFT',c1+p,y+2*rh+8);val('tb-objekt',c1+p,y+3*rh-5,9);
+  lbl('TITEL / BEZEICHNUNG',x+p,y+3*rh+8);val('tb-titel',x+p,y+4*rh-5,10);
+  lbl('FORMAT',c1+p,y+3*rh+8);val('tb-format',c1+p,y+4*rh-5,10);
+}
+function savePng(){const a=document.createElement('a');a.download='grundriss.png';a.href=canvas.toDataURL('image/png');a.click();}
+render();
+(function(){const d=document.getElementById('tb-datum');if(d)d.value=new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});})();
+</script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allgemeiner Skill-Prompt</title>
+<meta name="claude:search" content="Interaktives Formular zum Erstellen eines Skill-Prompts für wiederverwendbare KI-Fähigkeiten. Felder für Skill-Name, Trigger, Eingabe, Verarbeitungsschritte, Ausgabe und Qualitätskriterien. Generiert einen kopierbaren Prompt. Skill-Builder, SKILL.md, Fähigkeits-Prompt, Slash-Command.">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #d1d9e0;
+    --accent: #d97706;
+    --accent-light: #fffbeb;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #16a34a;
+    --radius: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --accent: #fbbf24; --accent-light: #1c1408;
+      --text: #e2e8f0; --muted: #94a3b8;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.6; padding: 24px 16px 48px; max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .section-title { font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px; }
+  label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 0.93rem; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); padding: 9px 12px;
+    font-size: 0.93rem; font-family: inherit; resize: vertical;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 14px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { background: var(--accent-light); border: 1px solid var(--accent); border-radius: 20px;
+    color: var(--text); padding: 3px 10px; font-size: 0.82rem; cursor: pointer; user-select: none; }
+  .tag.active { background: var(--accent); color: #fff; }
+  .items-list { list-style: none; }
+  .item-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .step-num { background: var(--accent); color: #fff; border-radius: 50%; width: 24px; height: 24px; min-width: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; margin-top: 7px; }
+  .item-row input { flex: 1; }
+  .btn-add { background: none; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 7px 14px; font-size: 0.88rem; width: 100%; margin-top: 4px; }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 2px 6px; margin-top: 5px; }
+  .btn-remove:hover { color: #ef4444; }
+  .output-area { background: var(--accent-light); border: 1px solid var(--accent); border-radius: var(--radius); padding: 40px 16px 16px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; min-height: 100px; color: var(--text); position: relative; }
+  .btn-copy { position: absolute; top: 10px; right: 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
+  .btn-copy:hover { opacity: 0.85; }
+  .btn-generate { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .btn-generate:hover { opacity: 0.9; }
+  .copied-msg { color: var(--success); font-size: 0.82rem; margin-top: 6px; min-height: 18px; }
+  .char-count { font-size: 0.78rem; color: var(--muted); text-align: right; margin-top: 2px; }
+  .divider { height: 1px; background: var(--border); margin: 6px 0 14px; }
+  .info-box { background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+  .slug-preview { font-family: monospace; font-size: 0.82rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; margin-top: 4px; color: var(--accent); display: inline-block; min-width: 60px; }
+</style>
+</head>
+<body>
+
+<h1>⚡ Allgemeiner Skill-Prompt</h1>
+<p class="subtitle">Wiederverwendbare KI-Fähigkeit definieren → Prompt generieren → kopieren</p>
+
+<div class="info-box">
+  Ein <strong>Skill</strong> ist eine fokussierte, wiederverwendbare Fähigkeit mit klar definiertem Trigger, fester Eingabe-/Ausgabestruktur und spezifischer Expertise. Er wird auf Abruf aktiviert – z. B. via Slash-Befehl oder Schlüsselwort.
+</div>
+
+<!-- 1 Identität -->
+<div class="card">
+  <div class="section-title">1 · Skill-Identität</div>
+  <div class="row">
+    <div class="field">
+      <label for="name">Skill-Name *</label>
+      <div class="hint">Kurzer, eindeutiger Name (wird zum Slug).</div>
+      <input type="text" id="name" placeholder="z. B. E-Mail zusammenfassen" oninput="updateSlug()">
+      <span class="slug-preview" id="slug-preview">/skill</span>
+    </div>
+    <div class="field">
+      <label for="category">Kategorie</label>
+      <div class="hint">In welchen Bereich fällt der Skill?</div>
+      <select id="category">
+        <option value="">– wählen –</option>
+        <option>Textverarbeitung</option>
+        <option>Datenanalyse</option>
+        <option>Kommunikation</option>
+        <option>Recherche</option>
+        <option>Code & Entwicklung</option>
+        <option>Dokumentation</option>
+        <option>Kreatives Schreiben</option>
+        <option>Entscheidungshilfe</option>
+        <option>Übersetzung</option>
+        <option>Qualitätsprüfung</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="description">Kurzbeschreibung (1 Satz)</label>
+    <div class="hint">Wann wird dieser Skill eingesetzt? (Trigger-Beschreibung)</div>
+    <input type="text" id="description" placeholder="z. B. Fasst eine E-Mail in maximal 3 Stichpunkten zusammen.">
+  </div>
+</div>
+
+<!-- 2 Trigger -->
+<div class="card">
+  <div class="section-title">2 · Auslöser (Trigger)</div>
+  <div class="field">
+    <label>Trigger-Typ (Mehrfachauswahl)</label>
+    <div class="hint">Wie wird der Skill aktiviert?</div>
+    <div class="tag-row" id="trigger-tags">
+      <span class="tag" data-val="Slash-Befehl">Slash-Befehl (/name)</span>
+      <span class="tag active" data-val="Schlüsselwort">Schlüsselwort / Phrase</span>
+      <span class="tag" data-val="Datei-Upload">Datei-Upload</span>
+      <span class="tag" data-val="Webhook">Webhook / API-Call</span>
+      <span class="tag" data-val="Manuell">Manuell / Explizit aufgerufen</span>
+      <span class="tag" data-val="Kontextuell">Kontextuell (KI erkennt Bedarf)</span>
+    </div>
+  </div>
+  <div class="field">
+    <label for="trigger-words">Trigger-Wörter / Schlüsselphrasen</label>
+    <div class="hint">Welche Begriffe lösen den Skill aus?</div>
+    <input type="text" id="trigger-words" placeholder="z. B. fasse zusammen, Zusammenfassung, TL;DR, kürze ab">
+  </div>
+</div>
+
+<!-- 3 Eingabe -->
+<div class="card">
+  <div class="section-title">3 · Eingabe (Input)</div>
+  <div class="row">
+    <div class="field">
+      <label for="input-type">Eingabe-Typ *</label>
+      <select id="input-type">
+        <option value="">– wählen –</option>
+        <option>Freitext</option>
+        <option>Strukturierter Text (z. B. E-Mail, Bericht)</option>
+        <option>Datei (PDF, DOCX, XLSX …)</option>
+        <option>URL / Webseite</option>
+        <option>Code</option>
+        <option>Tabelle / CSV</option>
+        <option>JSON</option>
+        <option>Bild</option>
+        <option>Kombiniert (mehrere Typen)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="input-required">Eingabe Pflicht?</label>
+      <select id="input-required">
+        <option value="">– wählen –</option>
+        <option>Ja – Skill fragt nach, wenn fehlend</option>
+        <option>Nein – Skill arbeitet auch ohne Eingabe</option>
+        <option>Optional – Skill gibt Hinweis wenn fehlend</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="input-desc">Eingabe-Beschreibung</label>
+    <div class="hint">Was genau wird als Eingabe erwartet?</div>
+    <textarea id="input-desc" rows="2" placeholder="z. B. Eine E-Mail im Volltext, inkl. Betreff und Absender."></textarea>
+  </div>
+</div>
+
+<!-- 4 Verarbeitung -->
+<div class="card">
+  <div class="section-title">4 · Verarbeitungsschritte</div>
+  <div class="hint" style="margin-bottom:10px">Was macht der Skill intern? (Reihenfolge der Verarbeitungsschritte)</div>
+  <ul class="items-list" id="steps-list">
+    <li class="item-row">
+      <span class="step-num">1</span>
+      <input type="text" placeholder="z. B. Eingabe lesen und Kontext verstehen">
+      <button class="btn-remove">×</button>
+    </li>
+    <li class="item-row">
+      <span class="step-num">2</span>
+      <input type="text" placeholder="z. B. Kernaussagen extrahieren">
+      <button class="btn-remove">×</button>
+    </li>
+    <li class="item-row">
+      <span class="step-num">3</span>
+      <input type="text" placeholder="z. B. Ergebnis im definierten Format ausgeben">
+      <button class="btn-remove">×</button>
+    </li>
+  </ul>
+  <button class="btn-add" id="add-step">+ Schritt hinzufügen</button>
+</div>
+
+<!-- 5 Ausgabe -->
+<div class="card">
+  <div class="section-title">5 · Ausgabe (Output)</div>
+  <div class="row">
+    <div class="field">
+      <label for="output-format">Ausgabeformat</label>
+      <select id="output-format">
+        <option value="">– wählen –</option>
+        <option>Stichpunkte (Bullet Points)</option>
+        <option>Fließtext</option>
+        <option>Nummerierte Liste</option>
+        <option>Tabelle</option>
+        <option>Markdown</option>
+        <option>JSON</option>
+        <option>Code-Block</option>
+        <option>E-Mail-Entwurf</option>
+        <option>An Eingabe anpassen</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="output-length">Ausgabelänge</label>
+      <select id="output-length">
+        <option value="">– flexibel –</option>
+        <option>Sehr kurz (1–3 Sätze / Punkte)</option>
+        <option>Kompakt (max. 5 Punkte / 100 Wörter)</option>
+        <option>Mittel (max. 300 Wörter)</option>
+        <option>Ausführlich</option>
+        <option>An Eingabe anpassen</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="output-example">Beispielausgabe (optional)</label>
+    <div class="hint">Ein konkretes Beispiel verbessert die Konsistenz erheblich.</div>
+    <textarea id="output-example" rows="3" placeholder="z. B.&#10;• Betreff: Projektstatus KW 50&#10;• Kern: Verzögerung in Phase 2 um 1 Woche&#10;• Aktion: Review-Meeting einberufen"></textarea>
+  </div>
+</div>
+
+<!-- 6 Qualität & Grenzen -->
+<div class="card">
+  <div class="section-title">6 · Qualität & Grenzen</div>
+  <div class="field">
+    <label for="quality">Qualitätskriterien</label>
+    <div class="hint">Woran erkennt man eine gute Ausgabe?</div>
+    <textarea id="quality" rows="2" placeholder="z. B. Vollständig, keine Halluzinationen, max. 3 Stichpunkte, keine Meinungen."></textarea>
+  </div>
+  <div class="field">
+    <label for="limits">Was der Skill nicht kann / soll</label>
+    <div class="hint">Klare Abgrenzung zu anderen Skills oder Aufgaben.</div>
+    <textarea id="limits" rows="2" placeholder="z. B. Kein Verfassen von Antworten, keine Bewertung des Inhalts, kein Übersetzen."></textarea>
+  </div>
+  <div class="field">
+    <label for="fallback">Verhalten bei ungültiger Eingabe</label>
+    <select id="fallback">
+      <option value="">– wählen –</option>
+      <option>Fehlermeldung ausgeben und Eingabe erneut anfordern</option>
+      <option>Bestmöglich verarbeiten und Einschränkung benennen</option>
+      <option>Skill abbrechen und Grund nennen</option>
+      <option>Nutzerfrage stellen, bevor weitergemacht wird</option>
+    </select>
+  </div>
+</div>
+
+<button class="btn-generate" id="btn-generate">▶ Skill-Prompt generieren</button>
+
+<!-- Ergebnis -->
+<div class="card" style="margin-top:16px; display:none" id="result-card">
+  <div class="section-title">Generierter Skill-Prompt</div>
+  <div class="divider"></div>
+  <div class="output-area">
+    <button class="btn-copy" id="btn-copy">Kopieren</button>
+    <span id="prompt-content"></span>
+  </div>
+  <div class="char-count" id="char-count"></div>
+  <div class="copied-msg" id="copied-msg"></div>
+</div>
+
+<script>
+  // Slug preview
+  function updateSlug() {
+    const val = document.getElementById('name').value.trim()
+      .toLowerCase().replace(/[^a-z0-9äöüß\s-]/g, '').replace(/\s+/g, '-').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+    document.getElementById('slug-preview').textContent = val ? `/${val}` : '/skill';
+  }
+
+  // Tag toggle
+  document.querySelectorAll('.tag').forEach(t =>
+    t.addEventListener('click', () => t.classList.toggle('active'))
+  );
+
+  // Steps
+  const stepsList = document.getElementById('steps-list');
+  function updateNums() {
+    stepsList.querySelectorAll('.step-num').forEach((el, i) => el.textContent = i + 1);
+  }
+  function makeRemovable(btn) {
+    btn.addEventListener('click', () => {
+      if (stepsList.querySelectorAll('.item-row').length > 1) {
+        btn.closest('.item-row').remove();
+        updateNums();
+      }
+    });
+  }
+  stepsList.querySelectorAll('.btn-remove').forEach(makeRemovable);
+  document.getElementById('add-step').addEventListener('click', () => {
+    const li = document.createElement('li');
+    li.className = 'item-row';
+    li.innerHTML = `<span class="step-num"></span><input type="text" placeholder="Schritt beschreiben …"><button class="btn-remove">×</button>`;
+    stepsList.appendChild(li);
+    makeRemovable(li.querySelector('.btn-remove'));
+    updateNums();
+    li.querySelector('input').focus();
+  });
+
+  // Generate
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    const name        = document.getElementById('name').value.trim();
+    const category    = document.getElementById('category').value;
+    const description = document.getElementById('description').value.trim();
+    const trigWords   = document.getElementById('trigger-words').value.trim();
+    const inputType   = document.getElementById('input-type').value;
+    const inputReq    = document.getElementById('input-required').value;
+    const inputDesc   = document.getElementById('input-desc').value.trim();
+    const outFormat   = document.getElementById('output-format').value;
+    const outLength   = document.getElementById('output-length').value;
+    const outExample  = document.getElementById('output-example').value.trim();
+    const quality     = document.getElementById('quality').value.trim();
+    const limits      = document.getElementById('limits').value.trim();
+    const fallback    = document.getElementById('fallback').value;
+
+    const triggers = [...document.querySelectorAll('#trigger-tags .tag.active')]
+      .map(t => t.dataset.val);
+
+    const steps = [...stepsList.querySelectorAll('input')]
+      .map(i => i.value.trim()).filter(Boolean);
+
+    if (!name) { alert('Bitte einen Skill-Namen angeben.'); return; }
+
+    const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9-]/g,'');
+
+    let p = '';
+
+    // Header
+    p += `# Skill: ${name}\n`;
+    if (category) p += `Kategorie: ${category}\n`;
+    if (description) p += `Beschreibung: ${description}\n`;
+    p += `Slug: /${slug}\n`;
+
+    // Trigger
+    if (triggers.length > 0 || trigWords) {
+      p += `\n## Trigger\n`;
+      if (triggers.length > 0) p += `Aktivierung: ${triggers.join(', ')}\n`;
+      if (trigWords) p += `Schlüsselwörter: ${trigWords}\n`;
+    }
+
+    // Eingabe
+    if (inputType || inputDesc || inputReq) {
+      p += `\n## Eingabe\n`;
+      if (inputType) p += `Typ: ${inputType}\n`;
+      if (inputReq) p += `Pflicht: ${inputReq}\n`;
+      if (inputDesc) p += `Beschreibung: ${inputDesc}\n`;
+    }
+
+    // Verarbeitung
+    if (steps.length > 0) {
+      p += `\n## Verarbeitungsschritte\n`;
+      steps.forEach((s, i) => { p += `${i + 1}. ${s}\n`; });
+    }
+
+    // Ausgabe
+    if (outFormat || outLength || outExample) {
+      p += `\n## Ausgabe\n`;
+      if (outFormat) p += `Format: ${outFormat}\n`;
+      if (outLength) p += `Länge: ${outLength}\n`;
+      if (outExample) p += `\nBeispiel:\n${outExample}\n`;
+    }
+
+    // Qualität & Grenzen
+    if (quality || limits || fallback) {
+      p += `\n## Qualität & Grenzen\n`;
+      if (quality) p += `Qualitätskriterien: ${quality}\n`;
+      if (limits) p += `Nicht im Scope: ${limits}\n`;
+      if (fallback) p += `Bei ungültiger Eingabe: ${fallback}\n`;
+    }
+
+    const result = p.trim();
+    document.getElementById('prompt-content').textContent = result;
+    document.getElementById('char-count').textContent = `${result.length} Zeichen`;
+    const card = document.getElementById('result-card');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('copied-msg').textContent = '';
+  });
+
+  // Copy
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const text = document.getElementById('prompt-content').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('copied-msg').textContent = '✓ In die Zwischenablage kopiert';
+      setTimeout(() => { document.getElementById('copied-msg').textContent = ''; }, 2500);
+    }).catch(() => {
+      document.getElementById('copied-msg').textContent = 'Bitte manuell markieren und kopieren.';
+    });
+  });
+</script>
+</body>
+</html>

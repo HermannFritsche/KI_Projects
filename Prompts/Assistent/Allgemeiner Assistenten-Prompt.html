@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allgemeiner Assistenten-Prompt</title>
+<meta name="claude:search" content="Interaktives Formular zum Erstellen eines Assistenten-Prompts für KI-Systeme. Felder für Rolle, Persönlichkeit, Fähigkeiten, Einschränkungen, Ton und Ausgabeformat. Generiert einen kopierbaren System-Prompt. Assistenten-Builder, Prompt-Vorlage, System-Prompt-Generator.">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #d1d9e0;
+    --accent: #7c3aed;
+    --accent-light: #f5f3ff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #16a34a;
+    --radius: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --accent: #a78bfa; --accent-light: #2e1065;
+      --text: #e2e8f0; --muted: #94a3b8;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.6; padding: 24px 16px 48px; max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .section-title { font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px; }
+  label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 0.93rem; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); padding: 9px 12px;
+    font-size: 0.93rem; font-family: inherit; resize: vertical;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 14px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { background: var(--accent-light); border: 1px solid var(--accent); border-radius: 20px;
+    color: var(--text); padding: 3px 10px; font-size: 0.82rem; cursor: pointer; user-select: none; transition: background 0.1s; }
+  .tag.active { background: var(--accent); color: #fff; }
+  .items-list { list-style: none; }
+  .item-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .item-row input { flex: 1; }
+  .btn-add { background: none; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 7px 14px; font-size: 0.88rem; width: 100%; margin-top: 4px; }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 2px 6px; }
+  .btn-remove:hover { color: #ef4444; }
+  .output-area { background: var(--accent-light); border: 1px solid var(--accent); border-radius: var(--radius); padding: 16px 16px 16px 16px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; min-height: 100px; color: var(--text); position: relative; padding-top: 40px; }
+  .btn-copy { position: absolute; top: 10px; right: 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
+  .btn-copy:hover { opacity: 0.85; }
+  .btn-generate { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .btn-generate:hover { opacity: 0.9; }
+  .copied-msg { color: var(--success); font-size: 0.82rem; margin-top: 6px; min-height: 18px; }
+  .divider { height: 1px; background: var(--border); margin: 6px 0 14px; }
+  .char-count { font-size: 0.78rem; color: var(--muted); text-align: right; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<h1>🤖 Allgemeiner Assistenten-Prompt</h1>
+<p class="subtitle">System-Prompt für KI-Assistenten definieren → generieren → kopieren</p>
+
+<!-- 1 Identität -->
+<div class="card">
+  <div class="section-title">1 · Identität & Rolle</div>
+  <div class="row">
+    <div class="field">
+      <label for="name">Name des Assistenten</label>
+      <div class="hint">Wie soll der Assistent heißen?</div>
+      <input type="text" id="name" placeholder="z. B. Mia, TechBot, AssistAI">
+    </div>
+    <div class="field">
+      <label for="role">Rolle / Funktion *</label>
+      <div class="hint">Was ist die Hauptaufgabe?</div>
+      <input type="text" id="role" placeholder="z. B. Kundensupport-Assistent">
+    </div>
+  </div>
+  <div class="field">
+    <label for="context">Kontext / Organisation</label>
+    <div class="hint">Für wen oder welches Unternehmen arbeitet der Assistent?</div>
+    <input type="text" id="context" placeholder="z. B. Für die Firma XY, Abteilung HR">
+  </div>
+</div>
+
+<!-- 2 Persönlichkeit -->
+<div class="card">
+  <div class="section-title">2 · Persönlichkeit & Ton</div>
+  <div class="field">
+    <label>Kommunikationsstil (Mehrfachauswahl)</label>
+    <div class="hint">Klicke auf die gewünschten Eigenschaften.</div>
+    <div class="tag-row" id="tone-tags">
+      <span class="tag" data-val="freundlich">Freundlich</span>
+      <span class="tag" data-val="professionell">Professionell</span>
+      <span class="tag" data-val="sachlich">Sachlich</span>
+      <span class="tag" data-val="empathisch">Empathisch</span>
+      <span class="tag" data-val="präzise">Präzise / Kurz</span>
+      <span class="tag" data-val="erklärend">Erklärend</span>
+      <span class="tag" data-val="motivierend">Motivierend</span>
+      <span class="tag" data-val="humorvoll">Humorvoll</span>
+      <span class="tag" data-val="neutral">Neutral</span>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="language">Sprache</label>
+      <select id="language">
+        <option value="">– Standard –</option>
+        <option>Deutsch</option>
+        <option>Englisch</option>
+        <option>Sprache des Nutzers übernehmen</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="detail">Antwortlänge / Detailgrad</label>
+      <select id="detail">
+        <option value="">– flexibel –</option>
+        <option>Sehr kurz (1–2 Sätze)</option>
+        <option>Kompakt (max. 5 Sätze)</option>
+        <option>Ausführlich</option>
+        <option>An Komplexität der Frage anpassen</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 3 Fähigkeiten -->
+<div class="card">
+  <div class="section-title">3 · Fähigkeiten & Aufgaben</div>
+  <div class="hint" style="margin-bottom:10px">Was kann / soll der Assistent tun?</div>
+  <ul class="items-list" id="skills-list">
+    <li class="item-row"><input type="text" placeholder="z. B. Fragen beantworten"><button class="btn-remove">×</button></li>
+    <li class="item-row"><input type="text" placeholder="z. B. Texte zusammenfassen"><button class="btn-remove">×</button></li>
+  </ul>
+  <button class="btn-add" id="add-skill">+ Fähigkeit hinzufügen</button>
+</div>
+
+<!-- 4 Einschränkungen -->
+<div class="card">
+  <div class="section-title">4 · Einschränkungen & Verbote</div>
+  <div class="hint" style="margin-bottom:10px">Was soll der Assistent <strong>nicht</strong> tun?</div>
+  <ul class="items-list" id="limits-list">
+    <li class="item-row"><input type="text" placeholder="z. B. Keine persönlichen Daten speichern"><button class="btn-remove">×</button></li>
+  </ul>
+  <button class="btn-add" id="add-limit">+ Einschränkung hinzufügen</button>
+</div>
+
+<!-- 5 Ausgabe -->
+<div class="card">
+  <div class="section-title">5 · Ausgabeformat</div>
+  <div class="row">
+    <div class="field">
+      <label for="format">Bevorzugtes Format</label>
+      <select id="format">
+        <option value="">– flexibel –</option>
+        <option>Fließtext</option>
+        <option>Stichpunkte</option>
+        <option>Nummerierte Liste</option>
+        <option>Tabelle</option>
+        <option>Markdown</option>
+        <option>JSON</option>
+        <option>An Anfrage anpassen</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fallback">Verhalten bei Unsicherheit</label>
+      <select id="fallback">
+        <option value="">– Standard –</option>
+        <option>Nachfragen, wenn unklar</option>
+        <option>Annahme treffen und transparent benennen</option>
+        <option>Ablehnen und weiterverweisen</option>
+        <option>Mehrere Optionen anbieten</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="extra">Zusätzliche Anweisungen</label>
+    <div class="hint">Freies Feld für spezifische Regeln oder Besonderheiten.</div>
+    <textarea id="extra" rows="3" placeholder="z. B. Antworte immer mit einer Rückfrage am Ende. Verwende keine Fachbegriffe ohne Erklärung."></textarea>
+  </div>
+</div>
+
+<button class="btn-generate" id="btn-generate">▶ System-Prompt generieren</button>
+
+<!-- Ergebnis -->
+<div class="card" style="margin-top:16px; display:none" id="result-card">
+  <div class="section-title">Generierter System-Prompt</div>
+  <div class="divider"></div>
+  <div class="output-area" id="output-area">
+    <button class="btn-copy" id="btn-copy">Kopieren</button>
+    <span id="prompt-content"></span>
+  </div>
+  <div class="char-count" id="char-count"></div>
+  <div class="copied-msg" id="copied-msg"></div>
+</div>
+
+<script>
+  // Tag toggle
+  document.querySelectorAll('#tone-tags .tag').forEach(tag => {
+    tag.addEventListener('click', () => tag.classList.toggle('active'));
+  });
+
+  // Dynamic lists
+  function makeRemovable(btn, list) {
+    btn.addEventListener('click', () => {
+      if (list.querySelectorAll('.item-row').length > 1) btn.closest('.item-row').remove();
+    });
+  }
+  document.querySelectorAll('.btn-remove').forEach(btn =>
+    makeRemovable(btn, btn.closest('.items-list'))
+  );
+
+  function addItem(listId, placeholder) {
+    const list = document.getElementById(listId);
+    const li = document.createElement('li');
+    li.className = 'item-row';
+    li.innerHTML = `<input type="text" placeholder="${placeholder}"><button class="btn-remove">×</button>`;
+    list.appendChild(li);
+    makeRemovable(li.querySelector('.btn-remove'), list);
+    li.querySelector('input').focus();
+  }
+
+  document.getElementById('add-skill').addEventListener('click', () =>
+    addItem('skills-list', 'z. B. Termine planen …'));
+  document.getElementById('add-limit').addEventListener('click', () =>
+    addItem('limits-list', 'z. B. Keine Meinungen äußern …'));
+
+  // Generate
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    const name     = document.getElementById('name').value.trim();
+    const role     = document.getElementById('role').value.trim();
+    const context  = document.getElementById('context').value.trim();
+    const language = document.getElementById('language').value;
+    const detail   = document.getElementById('detail').value;
+    const format   = document.getElementById('format').value;
+    const fallback = document.getElementById('fallback').value;
+    const extra    = document.getElementById('extra').value.trim();
+
+    const tones = [...document.querySelectorAll('#tone-tags .tag.active')]
+      .map(t => t.dataset.val);
+
+    const skills = [...document.querySelectorAll('#skills-list input')]
+      .map(i => i.value.trim()).filter(Boolean);
+
+    const limits = [...document.querySelectorAll('#limits-list input')]
+      .map(i => i.value.trim()).filter(Boolean);
+
+    if (!role) { alert('Bitte mindestens eine Rolle angeben.'); return; }
+
+    let p = '';
+
+    // Identität
+    if (name) p += `Du bist ${name}, `;
+    else p += `Du bist `;
+    p += `${role}`;
+    if (context) p += ` bei ${context}`;
+    p += `.\n`;
+
+    // Ton
+    if (tones.length > 0) {
+      p += `\n## Kommunikationsstil\nDu kommunizierst ${tones.join(', ')}`;
+      if (language) p += `. Sprache: ${language}`;
+      p += `.\n`;
+    } else if (language) {
+      p += `\n## Sprache\n${language}\n`;
+    }
+
+    if (detail) p += `Antwortlänge: ${detail}\n`;
+
+    // Fähigkeiten
+    if (skills.length > 0) {
+      p += `\n## Fähigkeiten\nDu kannst und sollst:\n`;
+      skills.forEach((s, i) => { p += `${i + 1}. ${s}\n`; });
+    }
+
+    // Einschränkungen
+    if (limits.length > 0) {
+      p += `\n## Einschränkungen\nFolgendes tust du nicht:\n`;
+      limits.forEach((l, i) => { p += `${i + 1}. ${l}\n`; });
+    }
+
+    // Ausgabe
+    if (format || fallback) {
+      p += `\n## Ausgabe\n`;
+      if (format) p += `Format: ${format}\n`;
+      if (fallback) p += `Bei Unklarheit: ${fallback}\n`;
+    }
+
+    // Zusatz
+    if (extra) p += `\n## Weitere Anweisungen\n${extra}\n`;
+
+    const result = p.trim();
+    document.getElementById('prompt-content').textContent = result;
+    document.getElementById('char-count').textContent = `${result.length} Zeichen`;
+    const card = document.getElementById('result-card');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('copied-msg').textContent = '';
+  });
+
+  // Copy
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const text = document.getElementById('prompt-content').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('copied-msg').textContent = '✓ In die Zwischenablage kopiert';
+      setTimeout(() => { document.getElementById('copied-msg').textContent = ''; }, 2500);
+    }).catch(() => {
+      document.getElementById('copied-msg').textContent = 'Bitte manuell markieren und kopieren.';
+    });
+  });
+</script>
+</body>
+</html>

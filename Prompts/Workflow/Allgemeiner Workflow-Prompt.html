@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allgemeiner Workflow-Prompt</title>
+<meta name="claude:search" content="Interaktives Formular zum Erstellen eines Workflow-Prompts für KI-Systeme. Felder für Ziel, Kontext, Eingabedaten, Schritte, Ausgabe und Rahmenbedingungen. Generiert einen kopierbaren Prompt-Text. Prompt-Builder, Workflow-Vorlage, Prompt-Generator.">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #d1d9e0;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #16a34a;
+    --radius: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --accent: #60a5fa; --accent-light: #1e3a5f;
+      --text: #e2e8f0; --muted: #94a3b8;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.6; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .section-title { font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px; }
+  label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 0.93rem; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); padding: 9px 12px;
+    font-size: 0.93rem; font-family: inherit; resize: vertical;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
+  .steps-list { list-style: none; }
+  .step-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .step-num { background: var(--accent); color: #fff; border-radius: 50%; width: 24px; height: 24px; min-width: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; margin-top: 7px; }
+  .step-item input { flex: 1; }
+  .btn-add { background: none; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 7px 14px; font-size: 0.88rem; width: 100%; margin-top: 4px; }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; margin-top: 5px; }
+  .btn-remove:hover { color: #ef4444; }
+  .output-area { background: var(--accent-light); border: 1px solid var(--accent); border-radius: var(--radius); padding: 16px; font-family: monospace; font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; min-height: 80px; color: var(--text); position: relative; }
+  .btn-copy { position: absolute; top: 10px; right: 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
+  .btn-copy:hover { opacity: 0.85; }
+  .btn-generate { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .btn-generate:hover { opacity: 0.9; }
+  .copied-msg { color: var(--success); font-size: 0.82rem; margin-top: 6px; min-height: 18px; }
+  .divider { height: 1px; background: var(--border); margin: 6px 0 14px; }
+</style>
+</head>
+<body>
+<h1>🔧 Allgemeiner Workflow-Prompt</h1>
+<p class="subtitle">Felder ausfüllen → Prompt generieren → kopieren</p>
+
+<div class="card">
+  <div class="section-title">1 · Ziel & Kontext</div>
+  <div style="margin-bottom:12px">
+    <label for="goal">Ziel des Workflows *</label>
+    <div class="hint">Was soll am Ende erreicht sein?</div>
+    <input type="text" id="goal" placeholder="z. B. Eingehende E-Mails klassifizieren und weiterleiten">
+  </div>
+  <div class="row">
+    <div>
+      <label for="role">Rolle / Kontext der KI</label>
+      <div class="hint">Welche Rolle übernimmt die KI?</div>
+      <input type="text" id="role" placeholder="z. B. Erfahrener Projektmanager">
+    </div>
+    <div>
+      <label for="trigger">Auslöser (Trigger)</label>
+      <div class="hint">Was startet den Workflow?</div>
+      <input type="text" id="trigger" placeholder="z. B. Neue E-Mail eingetroffen">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">2 · Eingabedaten</div>
+  <label for="inputs">Was sind die Eingabedaten?</label>
+  <div class="hint">Welche Informationen / Daten stehen zur Verfügung?</div>
+  <textarea id="inputs" rows="3" placeholder="z. B. E-Mail-Text, Absender, Betreff, Anhänge als Liste"></textarea>
+</div>
+
+<div class="card">
+  <div class="section-title">3 · Workflow-Schritte</div>
+  <ul class="steps-list" id="steps-list">
+    <li class="step-item">
+      <span class="step-num">1</span>
+      <input type="text" placeholder="Schritt beschreiben …">
+      <button class="btn-remove" title="Entfernen">×</button>
+    </li>
+    <li class="step-item">
+      <span class="step-num">2</span>
+      <input type="text" placeholder="Schritt beschreiben …">
+      <button class="btn-remove" title="Entfernen">×</button>
+    </li>
+  </ul>
+  <button class="btn-add" id="add-step">+ Schritt hinzufügen</button>
+</div>
+
+<div class="card">
+  <div class="section-title">4 · Ausgabe & Format</div>
+  <div class="row">
+    <div>
+      <label for="output">Erwartete Ausgabe</label>
+      <div class="hint">Was soll herauskommen?</div>
+      <input type="text" id="output" placeholder="z. B. Strukturierter Bericht, JSON, E-Mail-Entwurf">
+    </div>
+    <div>
+      <label for="format">Ausgabeformat</label>
+      <div class="hint">Wie soll es aussehen?</div>
+      <select id="format">
+        <option value="">– wählen –</option>
+        <option>Fließtext</option>
+        <option>Stichpunkte / Aufzählung</option>
+        <option>Tabelle</option>
+        <option>JSON</option>
+        <option>Markdown</option>
+        <option>E-Mail-Entwurf</option>
+        <option>Schritt-für-Schritt-Liste</option>
+        <option>Zusammenfassung (max. 5 Sätze)</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">5 · Rahmenbedingungen (optional)</div>
+  <div class="row">
+    <div>
+      <label for="constraints">Einschränkungen / Regeln</label>
+      <div class="hint">Was soll die KI vermeiden?</div>
+      <textarea id="constraints" rows="2" placeholder="z. B. Keine persönlichen Daten nennen, max. 200 Wörter"></textarea>
+    </div>
+    <div>
+      <label for="tone">Ton / Stil</label>
+      <div class="hint">Wie soll kommuniziert werden?</div>
+      <select id="tone">
+        <option value="">– neutral –</option>
+        <option>Formell / professionell</option>
+        <option>Sachlich / technisch</option>
+        <option>Freundlich / locker</option>
+        <option>Präzise / kurz</option>
+        <option>Erklärend / didaktisch</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<button class="btn-generate" id="btn-generate">▶ Prompt generieren</button>
+
+<div class="card" style="margin-top:16px; display:none" id="result-card">
+  <div class="section-title">Generierter Prompt</div>
+  <div class="divider"></div>
+  <div class="output-area" id="output-text">
+    <button class="btn-copy" id="btn-copy">Kopieren</button>
+    <span id="prompt-content"></span>
+  </div>
+  <div class="copied-msg" id="copied-msg"></div>
+</div>
+
+<script>
+  const list = document.getElementById('steps-list');
+
+  function updateNums() {
+    list.querySelectorAll('.step-num').forEach((el, i) => el.textContent = i + 1);
+  }
+
+  function addRemoveListener(btn) {
+    btn.addEventListener('click', () => {
+      if (list.querySelectorAll('.step-item').length > 1) {
+        btn.closest('.step-item').remove();
+        updateNums();
+      }
+    });
+  }
+
+  list.querySelectorAll('.btn-remove').forEach(addRemoveListener);
+
+  document.getElementById('add-step').addEventListener('click', () => {
+    const li = document.createElement('li');
+    li.className = 'step-item';
+    li.innerHTML = `<span class="step-num"></span><input type="text" placeholder="Schritt beschreiben …"><button class="btn-remove" title="Entfernen">×</button>`;
+    list.appendChild(li);
+    addRemoveListener(li.querySelector('.btn-remove'));
+    updateNums();
+    li.querySelector('input').focus();
+  });
+
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    const goal = document.getElementById('goal').value.trim();
+    const role = document.getElementById('role').value.trim();
+    const trigger = document.getElementById('trigger').value.trim();
+    const inputs = document.getElementById('inputs').value.trim();
+    const output = document.getElementById('output').value.trim();
+    const format = document.getElementById('format').value;
+    const constraints = document.getElementById('constraints').value.trim();
+    const tone = document.getElementById('tone').value;
+
+    const steps = [...list.querySelectorAll('.step-item input')]
+      .map((el, i) => el.value.trim())
+      .filter(v => v);
+
+    if (!goal) { alert('Bitte mindestens das Ziel angeben.'); return; }
+
+    let prompt = '';
+    if (role) prompt += `Du bist: ${role}\n\n`;
+    prompt += `## Ziel\n${goal}\n`;
+    if (trigger) prompt += `\n## Auslöser\n${trigger}\n`;
+    if (inputs) prompt += `\n## Eingabedaten\n${inputs}\n`;
+    if (steps.length > 0) {
+      prompt += `\n## Vorgehensweise\n`;
+      steps.forEach((s, i) => { prompt += `${i + 1}. ${s}\n`; });
+    }
+    if (output || format) {
+      prompt += `\n## Ausgabe\n`;
+      if (output) prompt += `Ergebnis: ${output}\n`;
+      if (format) prompt += `Format: ${format}\n`;
+    }
+    if (constraints || tone) {
+      prompt += `\n## Rahmenbedingungen\n`;
+      if (tone) prompt += `Ton: ${tone}\n`;
+      if (constraints) prompt += `Einschränkungen: ${constraints}\n`;
+    }
+
+    document.getElementById('prompt-content').textContent = prompt.trim();
+    const card = document.getElementById('result-card');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('copied-msg').textContent = '';
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const text = document.getElementById('prompt-content').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('copied-msg').textContent = '✓ In die Zwischenablage kopiert';
+      setTimeout(() => { document.getElementById('copied-msg').textContent = ''; }, 2500);
+    }).catch(() => {
+      document.getElementById('copied-msg').textContent = 'Bitte manuell markieren und kopieren.';
+    });
+  });
+</script>
+</body>
+</html>

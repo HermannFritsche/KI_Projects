@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allgemeiner Agenten-Prompt</title>
+<meta name="claude:search" content="Interaktives Formular zum Erstellen eines Agenten-Prompts für KI-Agenten und autonome KI-Systeme. Felder für Ziel, Werkzeuge, Entscheidungslogik, Schleifen, Abbruchbedingungen und Ausgabe. Generiert einen kopierbaren System-Prompt für LLM-Agenten. Agenten-Builder, ReAct-Prompt, Tool-Use-Prompt, autonomer Agent.">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #d1d9e0;
+    --accent: #0d9488;
+    --accent-light: #f0fdfa;
+    --accent2: #0f766e;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #16a34a;
+    --warn: #b45309;
+    --radius: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --accent: #2dd4bf; --accent-light: #042f2e; --accent2: #14b8a6;
+      --text: #e2e8f0; --muted: #94a3b8;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.6; padding: 24px 16px 48px; max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .section-title { font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px; }
+  label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 0.93rem; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); padding: 9px 12px;
+    font-size: 0.93rem; font-family: inherit; resize: vertical;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 14px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { background: var(--accent-light); border: 1px solid var(--accent); border-radius: 20px;
+    color: var(--text); padding: 3px 10px; font-size: 0.82rem; cursor: pointer; user-select: none; }
+  .tag.active { background: var(--accent); color: #fff; }
+  .items-list { list-style: none; }
+  .item-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .item-row input { flex: 1; }
+  .item-badge { background: var(--accent); color: #fff; border-radius: 4px; font-size: 0.75rem; padding: 2px 7px; white-space: nowrap; margin-top: 8px; }
+  .btn-add { background: none; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 7px 14px; font-size: 0.88rem; width: 100%; margin-top: 4px; }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 2px 6px; margin-top: 5px; }
+  .btn-remove:hover { color: #ef4444; }
+  .output-area { background: var(--accent-light); border: 1px solid var(--accent); border-radius: var(--radius); padding: 40px 16px 16px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; min-height: 100px; color: var(--text); position: relative; }
+  .btn-copy { position: absolute; top: 10px; right: 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
+  .btn-copy:hover { opacity: 0.85; }
+  .btn-generate { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .btn-generate:hover { opacity: 0.9; }
+  .copied-msg { color: var(--success); font-size: 0.82rem; margin-top: 6px; min-height: 18px; }
+  .char-count { font-size: 0.78rem; color: var(--muted); text-align: right; margin-top: 2px; }
+  .divider { height: 1px; background: var(--border); margin: 6px 0 14px; }
+  .info-box { background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+  .tool-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .tool-row input { margin: 0; }
+  @media (max-width: 540px) { .tool-row { grid-template-columns: 1fr auto; } .tool-row input:last-of-type { display: none; } }
+</style>
+</head>
+<body>
+
+<h1>🤖 Allgemeiner Agenten-Prompt</h1>
+<p class="subtitle">System-Prompt für autonome KI-Agenten definieren → generieren → kopieren</p>
+
+<div class="info-box">
+  Ein <strong>Agent</strong> unterscheidet sich vom Assistenten: Er plant selbstständig, wählt Werkzeuge aus, führt Aktionen in einer Schleife aus und entscheidet, wann das Ziel erreicht ist.
+</div>
+
+<!-- 1 Identität & Ziel -->
+<div class="card">
+  <div class="section-title">1 · Identität & Ziel</div>
+  <div class="row">
+    <div class="field">
+      <label for="name">Name des Agenten</label>
+      <div class="hint">Wie heißt der Agent?</div>
+      <input type="text" id="name" placeholder="z. B. ResearchAgent, DataBot">
+    </div>
+    <div class="field">
+      <label for="role">Aufgabe / Mission *</label>
+      <div class="hint">Was ist das übergeordnete Ziel?</div>
+      <input type="text" id="role" placeholder="z. B. Webrecherche und Berichterstellung">
+    </div>
+  </div>
+  <div class="field">
+    <label for="goal">Zielbeschreibung</label>
+    <div class="hint">Wann gilt das Ziel als erreicht? (Definition of Done)</div>
+    <textarea id="goal" rows="2" placeholder="z. B. Der Bericht ist fertig, wenn alle 5 Quellen analysiert und zusammengefasst sind."></textarea>
+  </div>
+</div>
+
+<!-- 2 Werkzeuge -->
+<div class="card">
+  <div class="section-title">2 · Verfügbare Werkzeuge (Tools)</div>
+  <div class="hint" style="margin-bottom:10px">Welche Tools darf der Agent nutzen? Name und kurze Beschreibung.</div>
+  <ul class="items-list" id="tools-list">
+    <li class="item-row">
+      <input type="text" placeholder="Tool-Name, z. B. web_search">
+      <input type="text" placeholder="Beschreibung, z. B. Websuche durchführen">
+      <button class="btn-remove">×</button>
+    </li>
+    <li class="item-row">
+      <input type="text" placeholder="Tool-Name, z. B. read_file">
+      <input type="text" placeholder="Beschreibung, z. B. Datei lesen">
+      <button class="btn-remove">×</button>
+    </li>
+  </ul>
+  <button class="btn-add" id="add-tool">+ Tool hinzufügen</button>
+</div>
+
+<!-- 3 Aktionsschleife -->
+<div class="card">
+  <div class="section-title">3 · Aktionsschleife (ReAct-Pattern)</div>
+  <div class="info-box" style="margin-bottom:12px">
+    Das <strong>ReAct-Pattern</strong>: Denken → Aktion → Beobachtung → Denken … bis das Ziel erreicht ist.
+  </div>
+  <div class="field">
+    <label>Denkschritte aktivieren</label>
+    <div class="hint">Soll der Agent seinen Denkprozess explizit ausgeben?</div>
+    <div class="tag-row" id="think-tags">
+      <span class="tag active" data-val="Thought">Thought (Überlegung)</span>
+      <span class="tag active" data-val="Action">Action (Aktion)</span>
+      <span class="tag active" data-val="Observation">Observation (Beobachtung)</span>
+      <span class="tag" data-val="Plan">Plan (Vorausplanung)</span>
+      <span class="tag" data-val="Reflection">Reflection (Selbstkorrektur)</span>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="max-steps">Max. Schritte / Iterationen</label>
+      <div class="hint">Wie viele Schleifen sind erlaubt?</div>
+      <input type="text" id="max-steps" placeholder="z. B. 10">
+    </div>
+    <div class="field">
+      <label for="loop-break">Abbruchbedingung</label>
+      <div class="hint">Wann stoppt der Agent?</div>
+      <select id="loop-break">
+        <option value="">– wählen –</option>
+        <option>Ziel erreicht (Final Answer)</option>
+        <option>Max. Schritte überschritten</option>
+        <option>Fehler oder fehlende Information</option>
+        <option>Nutzerbestätigung erforderlich</option>
+        <option>Alle oben genannten</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Entscheidungslogik -->
+<div class="card">
+  <div class="section-title">4 · Entscheidungslogik</div>
+  <div class="field">
+    <label for="strategy">Planungsstrategie</label>
+    <select id="strategy">
+      <option value="">– wählen –</option>
+      <option>ReAct (Denken + Aktion abwechselnd)</option>
+      <option>Plan-and-Execute (erst planen, dann ausführen)</option>
+      <option>Chain-of-Thought (ausführliche Denkschritte)</option>
+      <option>Tool-Use (direkte Tool-Aufrufe ohne explizites Denken)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="uncertainty">Verhalten bei Unsicherheit</label>
+    <select id="uncertainty">
+      <option value="">– wählen –</option>
+      <option>Nachfragen beim Nutzer</option>
+      <option>Beste Annahme treffen und transparent benennen</option>
+      <option>Aufgabe abbrechen und Grund nennen</option>
+      <option>Alternativen anbieten</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="safety">Sicherheitsregeln</label>
+    <div class="hint">Was darf der Agent auf keinen Fall tun?</div>
+    <textarea id="safety" rows="2" placeholder="z. B. Keine destruktiven Aktionen ohne Bestätigung. Keine externen Zahlungen auslösen."></textarea>
+  </div>
+</div>
+
+<!-- 5 Einschränkungen -->
+<div class="card">
+  <div class="section-title">5 · Einschränkungen & Verbote</div>
+  <ul class="items-list" id="limits-list">
+    <li class="item-row"><input type="text" placeholder="z. B. Keine persönlichen Daten speichern"><button class="btn-remove">×</button></li>
+    <li class="item-row"><input type="text" placeholder="z. B. Nur freigegebene APIs nutzen"><button class="btn-remove">×</button></li>
+  </ul>
+  <button class="btn-add" id="add-limit">+ Einschränkung hinzufügen</button>
+</div>
+
+<!-- 6 Ausgabe -->
+<div class="card">
+  <div class="section-title">6 · Ausgabe & Abschluss</div>
+  <div class="row">
+    <div class="field">
+      <label for="output-type">Art der Abschluss-Ausgabe</label>
+      <select id="output-type">
+        <option value="">– wählen –</option>
+        <option>Strukturierter Bericht</option>
+        <option>JSON-Objekt</option>
+        <option>Stichpunkte / Zusammenfassung</option>
+        <option>Aktionsliste / To-Do</option>
+        <option>E-Mail-Entwurf</option>
+        <option>Rohdaten + Erklärung</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="final-label">Label für Abschluss-Antwort</label>
+      <div class="hint">Wie soll die finale Ausgabe markiert werden?</div>
+      <input type="text" id="final-label" placeholder='z. B. "Final Answer:" oder "ERGEBNIS:"'>
+    </div>
+  </div>
+  <div class="field">
+    <label for="extra">Zusätzliche Anweisungen</label>
+    <textarea id="extra" rows="2" placeholder="z. B. Protokolliere jeden Schritt. Zitiere alle genutzten Quellen."></textarea>
+  </div>
+</div>
+
+<button class="btn-generate" id="btn-generate">▶ Agenten-Prompt generieren</button>
+
+<!-- Ergebnis -->
+<div class="card" style="margin-top:16px; display:none" id="result-card">
+  <div class="section-title">Generierter Agenten-Prompt</div>
+  <div class="divider"></div>
+  <div class="output-area" id="output-area">
+    <button class="btn-copy" id="btn-copy">Kopieren</button>
+    <span id="prompt-content"></span>
+  </div>
+  <div class="char-count" id="char-count"></div>
+  <div class="copied-msg" id="copied-msg"></div>
+</div>
+
+<script>
+  // Tag toggle
+  document.querySelectorAll('.tag').forEach(t =>
+    t.addEventListener('click', () => t.classList.toggle('active'))
+  );
+
+  // Remove button helper
+  function makeRemovable(btn, list) {
+    btn.addEventListener('click', () => {
+      if (list.querySelectorAll('.item-row').length > 1) btn.closest('.item-row').remove();
+    });
+  }
+  document.querySelectorAll('#tools-list .btn-remove, #limits-list .btn-remove').forEach(btn =>
+    makeRemovable(btn, btn.closest('.items-list'))
+  );
+
+  // Add Tool
+  document.getElementById('add-tool').addEventListener('click', () => {
+    const list = document.getElementById('tools-list');
+    const li = document.createElement('li');
+    li.className = 'item-row';
+    li.innerHTML = `<input type="text" placeholder="Tool-Name"><input type="text" placeholder="Beschreibung"><button class="btn-remove">×</button>`;
+    list.appendChild(li);
+    makeRemovable(li.querySelector('.btn-remove'), list);
+    li.querySelector('input').focus();
+  });
+
+  // Add Limit
+  document.getElementById('add-limit').addEventListener('click', () => {
+    const list = document.getElementById('limits-list');
+    const li = document.createElement('li');
+    li.className = 'item-row';
+    li.innerHTML = `<input type="text" placeholder="Einschränkung …"><button class="btn-remove">×</button>`;
+    list.appendChild(li);
+    makeRemovable(li.querySelector('.btn-remove'), list);
+    li.querySelector('input').focus();
+  });
+
+  // Generate
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    const name       = document.getElementById('name').value.trim();
+    const role       = document.getElementById('role').value.trim();
+    const goal       = document.getElementById('goal').value.trim();
+    const maxSteps   = document.getElementById('max-steps').value.trim();
+    const loopBreak  = document.getElementById('loop-break').value;
+    const strategy   = document.getElementById('strategy').value;
+    const uncertainty= document.getElementById('uncertainty').value;
+    const safety     = document.getElementById('safety').value.trim();
+    const outputType = document.getElementById('output-type').value;
+    const finalLabel = document.getElementById('final-label').value.trim();
+    const extra      = document.getElementById('extra').value.trim();
+
+    const thinkSteps = [...document.querySelectorAll('#think-tags .tag.active')]
+      .map(t => t.dataset.val);
+
+    const tools = [...document.querySelectorAll('#tools-list .item-row')].map(row => {
+      const inputs = row.querySelectorAll('input');
+      return { name: inputs[0]?.value.trim(), desc: inputs[1]?.value.trim() };
+    }).filter(t => t.name);
+
+    const limits = [...document.querySelectorAll('#limits-list input')]
+      .map(i => i.value.trim()).filter(Boolean);
+
+    if (!role) { alert('Bitte mindestens eine Aufgabe / Mission angeben.'); return; }
+
+    let p = '';
+
+    // Identität
+    if (name) p += `Du bist ${name}, ein autonomer KI-Agent.\n`;
+    else p += `Du bist ein autonomer KI-Agent.\n`;
+    p += `Deine Mission: ${role}\n`;
+    if (goal) p += `\n## Ziel (Definition of Done)\n${goal}\n`;
+
+    // Werkzeuge
+    if (tools.length > 0) {
+      p += `\n## Verfügbare Werkzeuge\nDu hast Zugriff auf folgende Tools:\n`;
+      tools.forEach(t => {
+        p += `- **${t.name}**`;
+        if (t.desc) p += `: ${t.desc}`;
+        p += `\n`;
+      });
+    }
+
+    // Aktionsschleife
+    if (thinkSteps.length > 0 || strategy || maxSteps || loopBreak) {
+      p += `\n## Aktionsschleife\n`;
+      if (strategy) p += `Strategie: ${strategy}\n`;
+      if (thinkSteps.length > 0) {
+        p += `Wiederhole folgende Schritte bis das Ziel erreicht ist:\n`;
+        thinkSteps.forEach((s, i) => { p += `${i + 1}. **${s}**: [deine ${s.toLowerCase()}]\n`; });
+      }
+      if (maxSteps) p += `Maximale Iterationen: ${maxSteps}\n`;
+      if (loopBreak) p += `Abbruch wenn: ${loopBreak}\n`;
+    }
+
+    // Entscheidungslogik
+    if (uncertainty || safety) {
+      p += `\n## Entscheidungslogik\n`;
+      if (uncertainty) p += `Bei Unsicherheit: ${uncertainty}\n`;
+      if (safety) p += `Sicherheitsregeln: ${safety}\n`;
+    }
+
+    // Einschränkungen
+    if (limits.length > 0) {
+      p += `\n## Einschränkungen\nFolgendes tust du nicht:\n`;
+      limits.forEach((l, i) => { p += `${i + 1}. ${l}\n`; });
+    }
+
+    // Ausgabe
+    if (outputType || finalLabel) {
+      p += `\n## Abschluss-Ausgabe\n`;
+      if (outputType) p += `Format: ${outputType}\n`;
+      const label = finalLabel || 'Final Answer:';
+      p += `Markiere die finale Antwort mit: ${label}\n`;
+    }
+
+    if (extra) p += `\n## Weitere Anweisungen\n${extra}\n`;
+
+    const result = p.trim();
+    document.getElementById('prompt-content').textContent = result;
+    document.getElementById('char-count').textContent = `${result.length} Zeichen`;
+    const card = document.getElementById('result-card');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('copied-msg').textContent = '';
+  });
+
+  // Copy
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const text = document.getElementById('prompt-content').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('copied-msg').textContent = '✓ In die Zwischenablage kopiert';
+      setTimeout(() => { document.getElementById('copied-msg').textContent = ''; }, 2500);
+    }).catch(() => {
+      document.getElementById('copied-msg').textContent = 'Bitte manuell markieren und kopieren.';
+    });
+  });
+</script>
+</body>
+</html>

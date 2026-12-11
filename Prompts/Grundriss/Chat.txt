@@ -1,0 +1,409 @@
+Build a professional architectural floor plan editor web app 
+called "GrundrissStudio" following DIN 1356 drawing standards.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- React + TypeScript
+- 2D canvas: Konva.js / react-konva
+- 3D view: React Three Fiber + Three.js (@react-three/fiber, 
+  @react-three/drei)
+- State: Zustand
+- UI components: shadcn/ui + Tailwind CSS
+- Icons: Lucide React
+- Export: jsPDF (PDF), canvg (SVG), custom DXF writer
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CORE CONCEPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Start as a single-room editor; rooms can be added to build a 
+full floor plan. Each room is defined by its walls. All 
+dimensions use symbolic names (e.g. L1, B1, H1) referenced 
+in both drawing and dimension table.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. DIMENSION TABLE (editable panel)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Floating side panel, always visible
+- Columns: Symbol | Description | Value | Unit
+- Example rows:
+    L1  | Room length    | 4.80 | m
+    B1  | Room width     | 3.20 | m
+    H1  | Room height    | 2.50 | m
+    WA1 | Wall thickness | 0.24 | m
+    WI1 | Inner wall     | 0.115| m
+- Units switchable per row: mm / cm / m
+  (global unit toggle + per-row override)
+- Live conversion: changing unit recalculates display value
+- Changing a value updates the drawing instantly (reactive)
+- Symbolic names appear as labels in the 2D drawing
+- Add / delete / rename rows inline
+- Global unit toggle: mm | cm | m (top of panel)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. 2D FLOOR PLAN VIEW (main canvas)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Scale: automatic – drawing fills the canvas; 
+       show current scale (e.g. "1:50") in status bar.
+
+GRID & SNAP
+- Adjustable grid spacing (input field, default 12.5 cm)
+- Snap to grid toggle (keyboard shortcut: G)
+- Snap to wall endpoints and midpoints
+- Grid lines shown as light grey dotted lines
+
+WALLS (DIN 1356)
+- Drawn as double-line polygons (outer + inner face)
+- Each wall has configurable thickness (free, per wall)
+- Wall thickness stored as symbolic name (e.g. WA1, WI1)
+  from dimension table
+- Display: solid black fill between wall lines
+- Dimension annotations along walls (symbolic name + value)
+
+WALL EDITING TOOLS (toolbar):
+  ✏️  Draw wall      – click start, click end, sets thickness
+  🗑️  Delete wall    – click to remove
+  📋  Copy wall      – click wall, place copy
+  ↔️  Move wall      – drag to reposition
+  🔄  Rotate wall    – rotation handle on selection
+  ✂️  Split wall     – add node at click point
+  🔗  Join walls     – snap endpoints to merge
+
+OPENINGS (DIN 1356 symbols):
+  🚪 Door   – swing arc drawn in wall gap; 
+              configurable: width, swing direction, single/double
+  🪟 Window – triple-line symbol in wall; configurable width
+  
+STAIRS – DIN 1356 stair symbol (parallel lines + arrow)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. INSTALLATION LAYER SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Layers panel (left sidebar):
+- Freely nameable layers (default set below)
+- Each layer: toggle visibility 👁 | lock 🔒 | color swatch
+- Default layers:
+    01_Tragwerk     (structural – walls, doors, windows)
+    02_Elektro      (electrical)
+    03_Heizung      (heating)
+    04_Sanitaer     (plumbing/water)
+- Add / rename / delete layers freely
+
+INSTALLATION ZONES (colored filled polygons, per layer):
+- Draw zone polygon tool
+- Fill color = layer color at 20% opacity
+- Label editable (e.g. "Elektrozone EG-Nord")
+
+DIN SYMBOLS (placeable per layer):
+Electrical (DIN VDE / DIN 1356):
+  ⊙  Steckdose (socket)
+  ⊗  Schalter (switch)
+  ⊕  Wechselschalter
+  ◎  Leuchte (light fixture)
+  ⚡ Verteiler (distribution box)
+  ▣  Unterputzdose
+
+Heating (DIN):
+  ▭  Heizkörper (radiator) – scalable rectangle with fins symbol
+  ⊙  Thermostat
+  ⇅  Fußbodenheizung zone (floor heating zone hatch)
+
+Plumbing (DVGW):
+  ⊡  Waschbecken
+  ◫  WC
+  ⊞  Dusche / Badewanne
+  ⊗  Absperrventil (shutoff valve)
+  ↑  Kaltwasser-Anschluss
+  ↑  Warmwasser-Anschluss (red)
+
+Each symbol: click to place, drag to move, 
+right-click menu: rotate / mirror / delete / properties
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. 3D VIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Toggle: 2D / 3D button in toolbar (or split-screen mode)
+
+3D scene built from 2D data:
+- Walls extruded to H1 (room height from dimension table)
+- Wall texture: concrete/plaster (subtle grey)
+- Floor texture: light wood or tile pattern
+- Ceiling: flat white
+- Doors rendered as cutouts + door panel geometry
+- Windows rendered as cutouts + glass (transparent blue tint)
+- Radiators / fixtures shown as simple 3D objects
+
+PERSPECTIVE CONTROLS:
+  Dropdown: Perspective | Isometric | Top-down | Front | Side
+  Mouse: orbit (left drag) | zoom (scroll) | pan (right drag)
+  Touch: pinch zoom | two-finger pan
+  Keyboard shortcuts: 1=Top, 2=Front, 3=Side, 4=ISO, 5=Persp
+  Reset view button
+
+Installation symbols NOT shown in 3D 
+(toggle: show/hide wall markers in 3D)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. MULTI-ROOM EXPANSION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- "Add Room" button: places new room adjacent to existing
+- Rooms share wall segments (shared wall = single wall)
+- Room list in sidebar: rename, reorder, hide/show per room
+- Each room can have own dimension symbols 
+  (L2, B2 for room 2 etc.) or reference shared dimensions
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. EXPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Export dialog with options:
+  Format:  [ PNG ] [ PDF ] [ SVG ] [ DXF ]
+  Content: [ Current view ] [ All layers ] 
+           [ Select layers… ]
+  Scale:   [ As displayed ] [ 1:50 ] [ 1:100 ] [ 1:200 ]
+  Include: ☑ Dimension labels  ☑ Layer legend  
+           ☑ Title block (project name, date, scale)
+
+DXF export: walls as LINE/POLYLINE entities, 
+            symbols as BLOCK references, layers preserved.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7. UI LAYOUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┌─────────────────────────────────────────┐
+│  Toolbar (top): Draw|Select|View|Export │
+├──────┬──────────────────────┬───────────┤
+│Layer │                      │ Dimension │
+│Panel │   CANVAS (2D/3D)     │   Table   │
+│(left)│                      │  (right)  │
+├──────┴──────────────────────┴───────────┤
+│  Status bar: Scale | Cursor XY | Snap  │
+└─────────────────────────────────────────┘
+
+Color theme: Light/Dark toggle
+Language: German UI labels
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8. KEYBOARD SHORTCUTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+W  – Wall tool       D  – Door tool
+F  – Window tool     E  – Electrical symbol
+H  – Heating symbol  S  – Sanitary symbol
+G  – Toggle grid     Esc – Cancel / Select tool
+Ctrl+Z – Undo        Ctrl+Y – Redo
+Ctrl+E – Export      Del – Delete selected
+Space  – Toggle 2D/3D
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9. INITIAL STATE (on app load)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- One empty room with 4 walls
+- Dimension table pre-filled:
+    L1=5.00m, B1=4.00m, H1=2.50m, 
+    WA1=0.24m, WI1=0.115m
+- Default layers active
+- Grid ON, snap ON, 12.5cm grid
+- 2D view, top-down, drawing centeredBuild a professional architectural floor plan editor web app 
+called "GrundrissStudio" following DIN 1356 drawing standards.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- React + TypeScript
+- 2D canvas: Konva.js / react-konva
+- 3D view: React Three Fiber + Three.js (@react-three/fiber, 
+  @react-three/drei)
+- State: Zustand
+- UI components: shadcn/ui + Tailwind CSS
+- Icons: Lucide React
+- Export: jsPDF (PDF), canvg (SVG), custom DXF writer
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CORE CONCEPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Start as a single-room editor; rooms can be added to build a 
+full floor plan. Each room is defined by its walls. All 
+dimensions use symbolic names (e.g. L1, B1, H1) referenced 
+in both drawing and dimension table.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. DIMENSION TABLE (editable panel)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Floating side panel, always visible
+- Columns: Symbol | Description | Value | Unit
+- Example rows:
+    L1  | Room length    | 4.80 | m
+    B1  | Room width     | 3.20 | m
+    H1  | Room height    | 2.50 | m
+    WA1 | Wall thickness | 0.24 | m
+    WI1 | Inner wall     | 0.115| m
+- Units switchable per row: mm / cm / m
+  (global unit toggle + per-row override)
+- Live conversion: changing unit recalculates display value
+- Changing a value updates the drawing instantly (reactive)
+- Symbolic names appear as labels in the 2D drawing
+- Add / delete / rename rows inline
+- Global unit toggle: mm | cm | m (top of panel)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. 2D FLOOR PLAN VIEW (main canvas)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Scale: automatic – drawing fills the canvas; 
+       show current scale (e.g. "1:50") in status bar.
+
+GRID & SNAP
+- Adjustable grid spacing (input field, default 12.5 cm)
+- Snap to grid toggle (keyboard shortcut: G)
+- Snap to wall endpoints and midpoints
+- Grid lines shown as light grey dotted lines
+
+WALLS (DIN 1356)
+- Drawn as double-line polygons (outer + inner face)
+- Each wall has configurable thickness (free, per wall)
+- Wall thickness stored as symbolic name (e.g. WA1, WI1)
+  from dimension table
+- Display: solid black fill between wall lines
+- Dimension annotations along walls (symbolic name + value)
+
+WALL EDITING TOOLS (toolbar):
+  ✏️  Draw wall      – click start, click end, sets thickness
+  🗑️  Delete wall    – click to remove
+  📋  Copy wall      – click wall, place copy
+  ↔️  Move wall      – drag to reposition
+  🔄  Rotate wall    – rotation handle on selection
+  ✂️  Split wall     – add node at click point
+  🔗  Join walls     – snap endpoints to merge
+
+OPENINGS (DIN 1356 symbols):
+  🚪 Door   – swing arc drawn in wall gap; 
+              configurable: width, swing direction, single/double
+  🪟 Window – triple-line symbol in wall; configurable width
+  
+STAIRS – DIN 1356 stair symbol (parallel lines + arrow)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. INSTALLATION LAYER SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Layers panel (left sidebar):
+- Freely nameable layers (default set below)
+- Each layer: toggle visibility 👁 | lock 🔒 | color swatch
+- Default layers:
+    01_Tragwerk     (structural – walls, doors, windows)
+    02_Elektro      (electrical)
+    03_Heizung      (heating)
+    04_Sanitaer     (plumbing/water)
+- Add / rename / delete layers freely
+
+INSTALLATION ZONES (colored filled polygons, per layer):
+- Draw zone polygon tool
+- Fill color = layer color at 20% opacity
+- Label editable (e.g. "Elektrozone EG-Nord")
+
+DIN SYMBOLS (placeable per layer):
+Electrical (DIN VDE / DIN 1356):
+  ⊙  Steckdose (socket)
+  ⊗  Schalter (switch)
+  ⊕  Wechselschalter
+  ◎  Leuchte (light fixture)
+  ⚡ Verteiler (distribution box)
+  ▣  Unterputzdose
+
+Heating (DIN):
+  ▭  Heizkörper (radiator) – scalable rectangle with fins symbol
+  ⊙  Thermostat
+  ⇅  Fußbodenheizung zone (floor heating zone hatch)
+
+Plumbing (DVGW):
+  ⊡  Waschbecken
+  ◫  WC
+  ⊞  Dusche / Badewanne
+  ⊗  Absperrventil (shutoff valve)
+  ↑  Kaltwasser-Anschluss
+  ↑  Warmwasser-Anschluss (red)
+
+Each symbol: click to place, drag to move, 
+right-click menu: rotate / mirror / delete / properties
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. 3D VIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Toggle: 2D / 3D button in toolbar (or split-screen mode)
+
+3D scene built from 2D data:
+- Walls extruded to H1 (room height from dimension table)
+- Wall texture: concrete/plaster (subtle grey)
+- Floor texture: light wood or tile pattern
+- Ceiling: flat white
+- Doors rendered as cutouts + door panel geometry
+- Windows rendered as cutouts + glass (transparent blue tint)
+- Radiators / fixtures shown as simple 3D objects
+
+PERSPECTIVE CONTROLS:
+  Dropdown: Perspective | Isometric | Top-down | Front | Side
+  Mouse: orbit (left drag) | zoom (scroll) | pan (right drag)
+  Touch: pinch zoom | two-finger pan
+  Keyboard shortcuts: 1=Top, 2=Front, 3=Side, 4=ISO, 5=Persp
+  Reset view button
+
+Installation symbols NOT shown in 3D 
+(toggle: show/hide wall markers in 3D)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. MULTI-ROOM EXPANSION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- "Add Room" button: places new room adjacent to existing
+- Rooms share wall segments (shared wall = single wall)
+- Room list in sidebar: rename, reorder, hide/show per room
+- Each room can have own dimension symbols 
+  (L2, B2 for room 2 etc.) or reference shared dimensions
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. EXPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Export dialog with options:
+  Format:  [ PNG ] [ PDF ] [ SVG ] [ DXF ]
+  Content: [ Current view ] [ All layers ] 
+           [ Select layers… ]
+  Scale:   [ As displayed ] [ 1:50 ] [ 1:100 ] [ 1:200 ]
+  Include: ☑ Dimension labels  ☑ Layer legend  
+           ☑ Title block (project name, date, scale)
+
+DXF export: walls as LINE/POLYLINE entities, 
+            symbols as BLOCK references, layers preserved.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7. UI LAYOUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┌─────────────────────────────────────────┐
+│  Toolbar (top): Draw|Select|View|Export │
+├──────┬──────────────────────┬───────────┤
+│Layer │                      │ Dimension │
+│Panel │   CANVAS (2D/3D)     │   Table   │
+│(left)│                      │  (right)  │
+├──────┴──────────────────────┴───────────┤
+│  Status bar: Scale | Cursor XY | Snap  │
+└─────────────────────────────────────────┘
+
+Color theme: Light/Dark toggle
+Language: German UI labels
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8. KEYBOARD SHORTCUTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+W  – Wall tool       D  – Door tool
+F  – Window tool     E  – Electrical symbol
+H  – Heating symbol  S  – Sanitary symbol
+G  – Toggle grid     Esc – Cancel / Select tool
+Ctrl+Z – Undo        Ctrl+Y – Redo
+Ctrl+E – Export      Del – Delete selected
+Space  – Toggle 2D/3D
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9. INITIAL STATE (on app load)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- One empty room with 4 walls
+- Dimension table pre-filled:
+    L1=5.00m, B1=4.00m, H1=2.50m, 
+    WA1=0.24m, WI1=0.115m
+- Default layers active
+- Grid ON, snap ON, 12.5cm grid
+- 2D view, top-down, drawing centered
