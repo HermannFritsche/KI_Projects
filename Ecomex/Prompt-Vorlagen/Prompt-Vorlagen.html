@@ -1,0 +1,136 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Prompt-Vorlagen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: schmale Lesespalte, Strategie-Navigation als Chip-Leiste, pro Strategie ein Block mit kopierbarer Vorlage */
+:root {
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --fg: #13202a;
+  --muted: #53636f;
+  --line: #d8e0e5;
+  --accent: #0a6c86;
+  --accent-fg: #ffffff;
+  --code-bg: #eaf0f3;
+  --ph: #a4400f;
+  --ph-bg: #fbe9dc;
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e171d; --surface: #152229; --fg: #e4ecf0; --muted: #98a9b3; --line: #26373f;
+    --accent: #52bfdb; --accent-fg: #07222b; --code-bg: #0b1317; --ph: #f3b48a; --ph-bg: #3a2418;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e171d; --surface: #152229; --fg: #e4ecf0; --muted: #98a9b3; --line: #26373f;
+  --accent: #52bfdb; --accent-fg: #07222b; --code-bg: #0b1317; --ph: #f3b48a; --ph-bg: #3a2418;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.lead { color: var(--muted); max-width: 62ch; margin: 12px 0 0; }
+.formula { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.formula b { font-family: var(--font-mono); font-weight: 500; background: var(--code-bg); color: var(--fg); padding: 3px 9px; border-radius: 4px; }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+nav a { font-size: 0.85rem; font-weight: 500; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); padding: 5px 11px; border-radius: 99px; }
+nav a:hover { border-color: var(--accent); color: var(--accent); }
+nav a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 90px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.use { color: var(--muted); font-size: 0.92rem; margin: 0; }
+.idea { margin: 0; max-width: 64ch; }
+.tpl { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-width: 0; }
+.tpl-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+button.copy { font: inherit; font-size: 0.85rem; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 6px; padding: 6px 14px; min-width: 96px; }
+button.copy:hover { filter: brightness(1.08); }
+pre { margin: 0; padding: 14px; background: var(--code-bg); font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ph { color: var(--ph); background: var(--ph-bg); border-radius: 3px; padding: 0 2px; }
+.chain { display: flex; flex-direction: column; }
+.chain pre + pre { border-top: 1px dashed var(--line); }
+h3 { font-size: 1.25rem; margin: 0; font-weight: 700; }
+.ex { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.ex > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mix { font-size: 0.85rem; color: var(--muted); margin: 0; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: no-preference) { button.copy { transition: filter .15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Prompt-Vorlagen</h1>
+    <p class="lead">Acht Strategien mit je einer universellen Vorlage zum Kopieren. Ersetzen Sie die markierten Platzhalter in eckigen Klammern durch Ihre Angaben.</p>
+    <div class="formula" aria-label="Faustregel"><span>Faustregel:</span><b>Rolle</b>+<b>Kontext</b>+<b>Aufgabe</b>+<b>Format</b></div>
+  </header>
+  <nav id="nav" aria-label="Strategien"></nav>
+  <main id="main" class="wrap" style="gap:40px"></main>
+  <footer>Strategien lassen sich kombinieren: Beispiele für Stil, schrittweises Denken für Logik, Selbstkritik für Qualität.</footer>
+</div>
+
+<script>
+var S = [
+ {id:"rolle", n:"Rollen-Prompting", use:"Fachtexte, Beratung, Tonalität", idea:"Das Modell nimmt eine Expertenperspektive ein und passt Wortwahl und Tiefe daran an.",
+  t:["Du bist [Rolle, z. B. erfahrene Steuerberaterin] mit [X Jahren Erfahrung in Fachgebiet].\nDein Kommunikationsstil: [z. B. klar, freundlich, ohne Fachjargon].\nAufgabe: [konkrete Aufgabe].\nZielgruppe: [Wer liest das Ergebnis?]\nWenn dir für eine fundierte Antwort Informationen fehlen, sage es offen, statt zu raten."]},
+ {id:"fewshot", n:"Few-Shot", use:"Klassifikation, Stil-Imitation, Formatvorgaben", idea:"Zwei bis drei Beispiele zeigen das gewünschte Muster besser als jede Beschreibung.",
+  t:["Aufgabe: [Was soll getan werden?]\n\nBeispiel 1\nEingabe: [Beispiel-Input]\nAusgabe: [gewünschter Output]\n\nBeispiel 2\nEingabe: [Beispiel-Input]\nAusgabe: [gewünschter Output]\n\nBeispiel 3 (Grenzfall)\nEingabe: [schwieriger Input]\nAusgabe: [gewünschter Output]\n\nJetzt du:\nEingabe: [echter Input]\nAusgabe:"]},
+ {id:"cot", n:"Chain-of-Thought", use:"Logik, Rechnen, Entscheidungen, Analyse", idea:"Das Modell denkt in Schritten, bevor es antwortet. Das senkt Denkfehler.",
+  t:["Aufgabe: [Problem oder Frage].\n\nGehe so vor:\n1. Fasse das Problem in eigenen Worten zusammen.\n2. Liste die relevanten Fakten und Annahmen auf.\n3. Entwickle [2–3] Lösungswege und wäge sie ab.\n4. Wähle den besten Weg und begründe die Wahl.\n5. Gib am Ende eine klar abgesetzte Empfehlung in max. [3] Sätzen.\n\nKennzeichne Annahmen ausdrücklich als solche."]},
+ {id:"format", n:"Output-Spezifikation", use:"Weiterverarbeitung, Tabellen, JSON, Berichte", idea:"Format, Struktur und Länge werden exakt vorgegeben, damit das Ergebnis direkt nutzbar ist.",
+  t:["Aufgabe: [Aufgabe].\nLiefere das Ergebnis genau in diesem Format:\n- Format: [Tabelle / JSON / Fließtext / Bullet Points]\n- Struktur: [Spalten bzw. Abschnitte, z. B. Titel | Kernaussage | Nächster Schritt]\n- Länge: [z. B. max. 150 Wörter bzw. 5 Zeilen]\n- Sprache und Ton: [z. B. Deutsch, sachlich]\n- Nichts außerhalb dieses Formats ausgeben (keine Einleitung, kein Fazit)."]},
+ {id:"kontext", n:"Kontext und Constraints", use:"Alle Aufgaben mit Qualitätsanspruch", idea:"Ziel, Zielgruppe, Rahmen und Tabus verhindern generische Antworten.",
+  t:["Ziel: [Was soll am Ende erreicht sein?]\nHintergrund: [Situation, Vorgeschichte, relevante Fakten]\nZielgruppe: [Wer? Vorwissen? Erwartung?]\nMuss enthalten: [Pflichtpunkte]\nDarf nicht enthalten: [Tabus, z. B. Fachjargon, Preisnennung]\nRahmen: [Budget, Zeit, Umfang, Tool-Einschränkungen]\nErfolgskriterium: [Woran erkenne ich, dass es gut ist?]\n\nAufgabe: [Aufgabe]"]},
+ {id:"chain", n:"Prompt-Chaining", use:"Komplexe Projekte, Recherche, Konzepte", idea:"Eine große Aufgabe wird in aufeinander aufbauende Teilprompts zerlegt. Jeder Schritt nutzt das Ergebnis des vorherigen.",
+  t:["Prompt 1 – Analyse:\nAnalysiere [Material/Thema] und liste die [5] wichtigsten Punkte auf. Nur Liste, keine Ausarbeitung.","Prompt 2 – Struktur:\nErstelle auf Basis dieser Punkte [Ergebnis von Prompt 1] eine Gliederung für [Zieldokument].","Prompt 3 – Ausarbeitung:\nSchreibe nun den Abschnitt [X] der Gliederung aus. Ton: [Ton]. Länge: [Länge].","Prompt 4 – Prüfung:\nPrüfe den Text auf [Logikbrüche / Wiederholungen / Tonfall] und gib konkrete Änderungsvorschläge."], chain:true},
+ {id:"kritik", n:"Selbstkritik und Iteration", use:"Texte, Code, Strategien, Qualitätssicherung", idea:"Das Modell erstellt einen Entwurf, bewertet ihn selbst und liefert eine verbesserte Fassung.",
+  t:["Schritt 1: Erstelle einen ersten Entwurf für [Aufgabe].\nSchritt 2: Bewerte deinen Entwurf kritisch nach diesen Kriterien: [Kriterium 1, 2, 3]. Nenne mindestens [3] konkrete Schwächen.\nSchritt 3: Überarbeite den Entwurf und beseitige die Schwächen.\nSchritt 4: Gib nur die finale Version aus und liste darunter in 2–3 Stichpunkten, was du geändert hast."]},
+ {id:"rueckfragen", n:"Rückfragen-Strategie", use:"Unklare oder offene Aufgaben, Planung", idea:"Das Modell fragt zuerst nach fehlenden Informationen und liefert erst dann das Ergebnis.",
+  t:["Ich möchte [Ziel/Aufgabe] erreichen.\nBevor du antwortest: Stelle mir bis zu [5] gezielte Rückfragen, die du für ein wirklich gutes Ergebnis brauchst.\nStelle sie gebündelt in einer nummerierten Liste und warte auf meine Antworten.\nErst danach lieferst du [gewünschtes Ergebnis]. Wenn ich eine Frage nicht beantworte, triff eine vernünftige Annahme und kennzeichne sie."]}
+];
+var EX = [
+ {n:"Essensplan für die Woche", mix:"Kombiniert Rückfragen, Kontext und Output-Spezifikation.",
+  t:"Ich möchte einen Essensplan für die kommende Woche.\nBevor du antwortest: Stelle mir bis zu 4 Rückfragen (z. B. Personenzahl, Unverträglichkeiten, Kochzeit).\nDanach erstellst du den Plan. Rahmen: Budget max. 60 €, max. 30 Minuten Kochzeit pro Tag, keine Pilze.\nFormat: Tabelle mit den Spalten Tag | Gericht | Kochzeit | Zutaten. Danach eine gebündelte Einkaufsliste nach Supermarkt-Abteilungen. Keine Einleitung."},
+ {n:"Beschwerde wegen beschädigter Lieferung", mix:"Kombiniert Rolle, Kontext und Selbstkritik.",
+  t:"Du bist erfahrene Verbraucherberaterin mit einem Gespür für höfliche, aber bestimmte Formulierungen.\nHintergrund: Ich habe am [Datum] einen [Produkt] bestellt (Bestellnr. [Nr.]). Er kam beschädigt an.\nZiel: Ich möchte einen kostenlosen Ersatz oder eine volle Erstattung innerhalb von 14 Tagen.\nRahmen: Sachlicher Ton, nicht aggressiv, max. 150 Wörter, mit Fristsetzung.\nSchritt 1: Schreibe einen Entwurf.\nSchritt 2: Prüfe ihn kritisch auf Tonfall und Klarheit der Forderung.\nSchritt 3: Gib nur die verbesserte Endfassung aus, inklusive Betreffzeile."}
+];
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function hl(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="ph">[$1]</span>');}
+var raw = [];
+function block(texts, isChain, label){
+  var i = raw.push(texts.join("\n\n")) - 1;
+  var pres = texts.map(function(t){return '<pre>'+hl(t)+'</pre>';}).join("");
+  return '<div class="tpl"><div class="tpl-bar"><span>'+label+'</span><button class="copy" type="button" data-i="'+i+'">Kopieren</button></div>'+
+    (isChain?'<div class="chain">'+pres+'</div>':pres)+'</div>';
+}
+var nav = "", main = "";
+S.forEach(function(s,k){
+  nav += '<a href="#'+s.id+'">'+(k+1)+' '+s.n+'</a>';
+  main += '<section id="'+s.id+'"><div class="head"><h2>'+s.n+'</h2><p class="use">'+s.use+'</p></div><p class="idea">'+s.idea+'</p>'+block(s.t, s.chain, s.chain?"Vier Prompts nacheinander":"Vorlage")+'</section>';
+});
+nav += '<a href="#beispiele">Alltagsbeispiele</a>';
+main += '<section id="beispiele"><h2>Alltagsbeispiele</h2><div class="ex">'+EX.map(function(e){return '<div><h3>'+e.n+'</h3><p class="mix">'+e.mix+'</p>'+block([e.t],false,"Beispiel-Prompt")+'</div>';}).join("")+'</div></section>';
+document.getElementById("nav").innerHTML = nav;
+document.getElementById("main").innerHTML = main;
+document.getElementById("main").addEventListener("click", function(ev){
+  var b = ev.target.closest("button.copy"); if(!b) return;
+  var txt = raw[+b.dataset.i];
+  function done(ok){ b.textContent = ok ? "Kopiert" : "Text markiert"; setTimeout(function(){b.textContent="Kopieren";},1800); }
+  function fallback(){
+    var box = b.closest(".tpl"), r = document.createRange(); r.selectNodeContents(box.querySelector(".chain") || box.querySelector("pre"));
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); done(false);
+  }
+  try { navigator.clipboard.writeText(txt).then(function(){done(true);}, fallback); } catch(e){ fallback(); }
+});
+</script>
+
+</body></html>

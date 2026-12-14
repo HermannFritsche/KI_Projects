@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KI-Konzept – Neutrales PV-Portal</title>
+<style>
+:root{
+  --ink:#16232D; --muted:#5A6B78; --paper:#FBFCFD; --panel:#EEF2F5; --line:#D3DCE3;
+  --deep:#1E5E7A; --deep-soft:#EAF2F6; --ki:#2E7D4F; --ki-soft:#E3F2E8; --no:#8F979D; --no-soft:#F1F2F3;
+  --warn:#B26A00; --warn-soft:#FFF3E0; --red-soft:#FBE9E7; --head:#1E3A4C;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#E6EDF2; --muted:#A3B3BF; --paper:#121B22; --panel:#1A2630; --line:#2E3D49;
+    --deep:#8CC3E6; --deep-soft:#17303E; --ki:#7BCB9A; --ki-soft:#16301F; --no:#9AA3A9; --no-soft:#22292E;
+    --warn:#F0B45A; --warn-soft:#33270F; --red-soft:#3A2220; --head:#0D2433;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--deep)}
+a:focus-visible{outline:3px solid var(--ki);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+header{background:var(--head);color:#fff;padding:52px 0 40px}
+header h1{margin:0 0 6px;font-size:clamp(30px,5vw,48px);line-height:1.1;letter-spacing:-.01em}
+header .meta{color:#C9D8E3;margin:0 0 28px;max-width:70ch}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.qa div{border-top:3px solid #7BCB9A;padding-top:12px}
+.qa h2{font-size:15px;margin:0 0 6px;color:#fff}
+.qa p{margin:0;font-size:14.5px;color:#DCE7EE}
+
+main.wrap{display:grid;grid-template-columns:210px 1fr;gap:48px;padding-top:44px;padding-bottom:64px}
+main.wrap>*{min-width:0}
+nav.toc{position:sticky;top:24px;align-self:start;font-size:14px}
+nav.toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+nav.toc a{display:block;padding:5px 0 5px 14px;margin-left:-2px;border-left:2px solid transparent;color:var(--muted);text-decoration:none}
+nav.toc a:hover{color:var(--ink);border-left-color:var(--ki)}
+
+section{margin-bottom:56px;scroll-margin-top:16px}
+h2.s{font-size:26px;line-height:1.2;margin:0 0 14px;color:var(--deep)}
+h3{font-size:16px;margin:26px 0 8px}
+p{max-width:76ch}
+.note{background:var(--deep-soft);border-left:4px solid var(--deep);padding:14px 18px;border-radius:0 6px 6px 0;max-width:none}
+.tag{font-weight:700}
+ul.lp{padding-left:20px;max-width:76ch} ul.lp li{margin:6px 0}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}
+th{background:var(--deep);color:#fff;text-align:left;padding:9px 11px;font-weight:600;vertical-align:bottom}
+@media (prefers-color-scheme: dark){th{color:#0D2433}}
+td{padding:9px 11px;border-top:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:var(--panel)}
+tr.red td{background:var(--red-soft)} tr.warn td{background:var(--warn-soft)}
+td.num{text-align:center;font-weight:600}
+.small{font-size:13.5px;color:var(--muted)}
+figure{margin:18px 0 8px}
+figcaption{font-size:13.5px;color:var(--muted);font-style:italic;margin-top:10px}
+
+/* Grafik 1: Prozess */
+.proc{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px}
+.pstep{display:flex;flex-direction:column;gap:0}
+.pbox{min-height:80px;display:flex;flex-direction:column;justify-content:center;background:var(--deep-soft);border:1.5px solid var(--deep);border-radius:6px;padding:10px;text-align:center;position:relative}
+.pbox b{display:block;font-size:14.5px}
+.pbox span{font-size:12.5px;color:var(--muted)}
+.pstep:not(:nth-child(4n)) .pbox::after{content:"";position:absolute;right:-17px;top:50%;width:14px;height:2px;background:var(--deep)}
+.pstep:not(:nth-child(4n)) .pbox::before{content:"";position:absolute;right:-18px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--deep)}
+.conn{height:14px;margin:0 auto;border-left:2px dashed var(--ki)}
+.pstep.off .conn{border-left-color:var(--no)}
+.kbox{flex:1;background:var(--ki-soft);border:1.5px solid var(--ki);border-radius:6px;padding:10px;text-align:center;font-size:13px;line-height:1.4}
+.kbox b{display:block;font-size:13.5px;margin-bottom:3px}
+.pstep.off .kbox{background:var(--no-soft);border-color:var(--no)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-size:13.5px}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+
+/* Grafik 2: Auswahl */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.fbox{background:var(--deep-soft);border:1.5px solid var(--deep);border-radius:6px;padding:12px;font-size:14px;position:relative}
+.fbox b{display:block}
+.fbox.hi{background:var(--ki-soft);border-color:var(--ki)}
+.fbox:not(:last-child)::after{content:"";position:absolute;right:-16px;top:50%;width:13px;height:2px;background:var(--deep)}
+.fbox:not(:last-child)::before{content:"";position:absolute;right:-17px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--deep)}
+
+/* Grafik 3: Architektur */
+.arch{display:grid;grid-template-columns:1fr 1.15fr 1.25fr 1.25fr;gap:26px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:12px}
+.ab{border:1.5px solid var(--deep);border-radius:6px;padding:10px 12px;font-size:13.5px;line-height:1.45;background:var(--paper);position:relative}
+.ab b{display:block;font-size:14px}
+.ab.portal{background:var(--deep-soft);flex:1}
+.ab.gw{background:var(--ki-soft);border-color:var(--ki);flex:1}
+.ab.m{background:var(--ki-soft);border-color:var(--ki);flex:1}
+.ab.m.c{background:var(--warn-soft);border-color:var(--warn)}
+.ab ul{margin:4px 0 0;padding-left:16px}
+.col.u .ab::after,.col.p .ab::after,.col.g .ab::after{content:"";position:absolute;right:-24px;top:50%;width:20px;height:2px;background:var(--deep)}
+.col.g .ab::after{background:var(--ki)}
+.col.u .ab::before,.col.p .ab::before,.col.g .ab::before{content:"";position:absolute;right:-26px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--deep)}
+.col.g .ab::before{border-left-color:var(--ki)}
+.base{display:grid;grid-template-columns:1fr 1.15fr 1.25fr 1.25fr;gap:26px;margin-top:14px}
+.base .ab{border-style:dashed}
+
+@media (max-width:900px){
+  main.wrap{grid-template-columns:1fr;gap:0;padding-top:32px}
+  nav.toc{display:none}
+  .qa{grid-template-columns:1fr}
+  .proc{grid-template-columns:repeat(2,1fr)}
+  .pstep .pbox::after,.pstep .pbox::before{display:none}
+  .flow{grid-template-columns:1fr 1fr}
+  .fbox::after,.fbox::before{display:none}
+  .arch,.base{grid-template-columns:1fr}
+  .col .ab::after,.col .ab::before{display:none}
+  .base>div:empty{display:none}
+}
+@media (max-width:520px){.proc,.flow{grid-template-columns:1fr}}
+@media print{
+  header{background:none;color:var(--ink);padding:0 0 12px}
+  header .meta,.qa p{color:var(--muted)} .qa h2{color:var(--ink)}
+  nav.toc{display:none} main.wrap{display:block;padding:12px 0}
+  section,figure,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>KI&#8209;Konzept</h1>
+    <p class="meta">Neutrales Portal für PV, Speicher und Wärmepumpen in Oberbayern und Schwaben, Variante B (standardisierte Anfrage). Version 1.0, Stand 30.10.2026.</p>
+    <div class="qa">
+      <div><h2>Wo ist KI effektiv?</h2><p>Belege und Fotos der Kunden auswerten, Angebots-PDFs in Pflichtpositionen überführen, Fragen zur Informationsbasis beantworten, Redaktion entlasten. Zuordnung und Bewertung bleiben ohne KI.</p></div>
+      <div><h2>Welches Modell?</h2><p>Austauschbares Setup: primär Open-Weight-Modelle bei STACKIT oder IONOS, alternativ Mistral, Claude über AWS Bedrock EU als Qualitätsreferenz. Entscheidung per Vergleichstest.</p></div>
+      <div><h2>In der EU gehostet?</h2><p>Bei allen drei Optionen möglich, aber nicht automatisch. Bei US-Anbietern bleibt der Zugriff nach CLOUD Act trotz EU-Rechenzentrum möglich, daher EU-Anbieter als erste Wahl.</p></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="toc" aria-label="Inhalt">
+    <ol>
+      <li><a href="#grundlage">Grundlage</a></li>
+      <li><a href="#k1">1 Zielbild und Leitplanken</a></li>
+      <li><a href="#k2">2 Prozessübersicht</a></li>
+      <li><a href="#k3">3 Einsatzfelder</a></li>
+      <li><a href="#k4">4 Modellwahl</a></li>
+      <li><a href="#k5">5 EU-Hosting</a></li>
+      <li><a href="#k6">6 Zielarchitektur</a></li>
+      <li><a href="#k7">7 Recht und Neutralität</a></li>
+      <li><a href="#k8">8 Umsetzung</a></li>
+      <li><a href="#k9">9 Risiken</a></li>
+      <li><a href="#k10">10 Offene Entscheidungen</a></li>
+      <li><a href="#quellen">Quellen</a></li>
+    </ol>
+  </nav>
+
+  <div>
+    <section id="grundlage">
+      <p class="note"><span class="tag">Grundlage:</span> Feinkonzept Version 1.0 (Gesamtablauf in 8 Schritten, Module M1–M8, Architektur und nicht-funktionale Anforderungen, Neutralitäts-Governance) sowie die Prozessübersicht daraus. Marktangaben zu Modellen und Hosting wurden am 30.10.2026 recherchiert [K1–K12].<br><br>
+      <span class="tag">Kennzeichnung wie im Feinkonzept:</span> <b>[A]</b> Annahme, im Pilot zu bestätigen · <b>[E]</b> Entscheidung des Projektteams nötig · <b>[R]</b> rechtliche Prüfung durch Fachanwalt bzw. Datenschutzbeauftragten nötig.</p>
+    </section>
+
+    <section id="k1">
+      <h2 class="s">1. Zielbild und Leitplanken</h2>
+      <p>KI soll im Portal Aufwand senken und Verständlichkeit erhöhen, ohne die Neutralität zu berühren, die das Feinkonzept zum Kern des Angebots macht. Daraus folgen sieben Leitplanken, die für jeden KI-Baustein gelten:</p>
+      <ul class="lp">
+        <li><b>Assistenz statt Entscheidung:</b> KI macht Vorschläge; Kunde, Betrieb oder Redaktion bestätigen, bevor etwas wirksam wird.</li>
+        <li><b>Keine KI in der Zuordnung:</b> Die Auswahl der 3–4 Betriebe bleibt regelbasiert, offen dokumentiert und protokolliert (Kap. 7 Feinkonzept, Ranking-Transparenz nach P2B-Verordnung [R]).</li>
+        <li><b>Keine Preis-, Produkt- oder Qualitätsbewertung</b> durch KI, keine Herstellerempfehlungen, identisch zur Regel für Inhalte in M1.</li>
+        <li><b>Rechenwerte bleiben deterministisch:</b> Grob-Check und Vollständigkeitsanzeige rechnen nach der freigegebenen Methodik; KI erklärt Ergebnisse nur.</li>
+        <li><b>Geschlossene Wissensbasis:</b> Der Wissens-Assistent antwortet nur aus geprüften, datierten Portalinhalten und nennt Quelle und Stand.</li>
+        <li><b>Datensparsamkeit:</b> Vor jedem Modellaufruf werden Name, Adresse und Kontaktdaten entfernt bzw. ersetzt; kein Training mit Portaldaten.</li>
+        <li><b>Austauschbarkeit:</b> Zugriff über eine eigene KI-Dienstschicht mit OpenAI-kompatibler Schnittstelle, damit Modell oder Anbieter ohne Umbau gewechselt werden können.</li>
+      </ul>
+    </section>
+
+    <section id="k2">
+      <h2 class="s">2. Prozessübersicht mit KI-Bausteinen</h2>
+      <p>Die Grafik legt die KI-Bausteine K1–K8 auf die acht Prozessschritte des Feinkonzepts. Grün markierte Bausteine unterstützen, grau markierte Schritte laufen bewusst ohne KI.</p>
+      <figure>
+        <div class="proc">
+          <div class="pstep"><div class="pbox"><b>1 Informieren</b><span>M1 Informationsbasis</span></div><div class="conn"></div><div class="kbox"><b>K1 Wissens-Assistent</b>Fragen zu eigenen, datierten Inhalten mit Quelle<br><b style="margin-top:6px">K2 Redaktionsassistenz</b></div></div>
+          <div class="pstep"><div class="pbox"><b>2 Erfassen</b><span>M2 Grob-Check · M3 Assistent</span></div><div class="conn"></div><div class="kbox"><b>K3 Dokument- und Fotoauswertung</b>Stromrechnung, Typenschild, Zählerschrank → Felder vorbelegen. Kunde bestätigt.</div></div>
+          <div class="pstep"><div class="pbox"><b>3 Prüfen &amp; freigeben</b><span>M4 Leistungsbeschreibung</span></div><div class="conn"></div><div class="kbox"><b>K4 Lesefassung</b>Leistungsbeschreibung in einfacher Sprache. Rechenwerte bleiben fix.</div></div>
+          <div class="pstep off"><div class="pbox"><b>4 Zuordnen</b><span>M5 Zuordnung</span></div><div class="conn"></div><div class="kbox"><b>Bewusst ohne KI</b>Regelbasiert und offen dokumentiert (Neutralität, Ranking-Transparenz). K5 nur: Nachweisprüfung Betriebe.</div></div>
+          <div class="pstep off"><div class="pbox"><b>5 Annehmen</b><span>Betriebsbereich</span></div><div class="conn"></div><div class="kbox"><b>Ohne KI</b>Annahme oder Ablehnung durch den Betrieb.</div></div>
+          <div class="pstep"><div class="pbox"><b>6 Antworten</b><span>M6 Antwort</span></div><div class="conn"></div><div class="kbox"><b>K6 Angebotsextraktion</b>Eigenes Angebots-PDF → Pflichtpositionen vorbefüllt. Betrieb bestätigt.</div></div>
+          <div class="pstep"><div class="pbox"><b>7 Vergleichen</b><span>M6 Vergleich</span></div><div class="conn"></div><div class="kbox"><b>K7 Erklärhilfe</b>Fachbegriffe, offene Punkte als Rückfrage. Keine Preis- oder Qualitätsbewertung.</div></div>
+          <div class="pstep"><div class="pbox"><b>8 Abschließen</b><span>Auswertung · Bericht</span></div><div class="conn"></div><div class="kbox"><b>K8 Feedback-Auswertung</b>Freitexte und Beschwerden clustern; Entwurf Transparenzbericht, anonymisiert.</div></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--ki-soft);border-color:var(--ki)"></i>KI unterstützt, Mensch entscheidet</span>
+          <span><i style="background:var(--no-soft);border-color:var(--no)"></i>bewusst ohne KI</span>
+          <span><i style="background:var(--deep-soft);border-color:var(--deep)"></i>Prozessschritt / Modul</span>
+        </div>
+        <figcaption>Abbildung 1: Prozessschritte 1–8 mit zugeordneten KI-Bausteinen</figcaption>
+      </figure>
+    </section>
+
+    <section id="k3">
+      <h2 class="s">3. Einsatzfelder im Detail</h2>
+      <p>Bewertung von Nutzen und Risiko auf einer Skala von 1 (gering) bis 5 (hoch) [A]; die Priorität ergibt sich aus Nutzen für die Pilotkennzahlen, Umsetzungsaufwand und Risiko.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Nr.</th><th>Baustein / Schritt</th><th>Was die KI tut</th><th>Nutzen für</th><th>N</th><th>R</th><th>Priorität / Phase</th></tr></thead>
+        <tbody>
+          <tr><td>K3</td><td>Dokument- und Fotoauswertung (2 Erfassen, M3)</td><td>Liest Jahresverbrauch aus Stromrechnung, Hersteller/Leistung/Baujahr vom Heizungs-Typenschild, Belegung aus Zählerschrankfoto; schlägt Feldwerte vor, Kunde bestätigt oder korrigiert</td><td>Abbruchquote ≤ 40 %, Erfassung ≤ 20 Min., weniger Rückfragen der Betriebe</td><td class="num">5</td><td class="num">3</td><td><b>Hoch</b> · Test im Pilot, Betrieb ab Phase 2</td></tr>
+          <tr><td>K6</td><td>Angebotsextraktion (6 Antworten, M6)</td><td>Überführt das eigene Angebots-PDF des Betriebs in die Pflichtpositionen der Checkliste; Betrieb prüft und gibt frei</td><td>Akzeptanz der Betriebe (keine Doppelerfassung), Vollständigkeit ≥ 90 %</td><td class="num">5</td><td class="num">3</td><td><b>Hoch</b> · Test im Pilot, Betrieb ab Phase 2</td></tr>
+          <tr><td>K2</td><td>Redaktionsassistenz (1 Informieren, M1)</td><td>Entwürfe und Vereinfachungen von Artikeln; Hinweis auf Inhalte mit fälligem Prüftermin; Zusammenfassung neuer Rechts- und Förderstände für die Redaktion</td><td>Aktualität der Informationsbasis bei kleinem Team</td><td class="num">4</td><td class="num">2</td><td><b>Hoch</b> · ab Pilot (intern)</td></tr>
+          <tr><td>K1</td><td>Wissens-Assistent (1 Informieren, M1)</td><td>Beantwortet Fragen ausschließlich aus geprüften Portalinhalten, mit Quelle und Stand; verweist bei Einzelfällen auf Energieberatung</td><td>Reichweite, Verständnis, Entlastung Support</td><td class="num">4</td><td class="num">4</td><td><b>Mittel</b> · ab Phase 2, nach Freigabe Fachbeirat</td></tr>
+          <tr><td>K7</td><td>Erklärhilfe im Vergleich (7 Vergleichen)</td><td>Erklärt Fachbegriffe und als „unklar“ markierte Positionen; formuliert Rückfragen an Betriebe vor</td><td>Vergleichbarkeit aus Kundensicht ≥ 70 %</td><td class="num">3</td><td class="num">3</td><td>Mittel · Phase 2</td></tr>
+          <tr><td>K4</td><td>Lesefassung (3 Prüfen, M4)</td><td>Erzeugt aus der strukturierten Leistungsbeschreibung eine kurze, verständliche Zusammenfassung; Werte werden 1:1 übernommen und gegengeprüft</td><td>Weniger Fehler bei der Freigabe</td><td class="num">3</td><td class="num">2</td><td>Mittel · Phase 2</td></tr>
+          <tr><td>K5</td><td>Nachweisprüfung (Betriebsbereich)</td><td>Liest Meisterbrief, Zertifikate, Versicherungsnachweis aus; Betreiber prüft und entscheidet</td><td>Aufwand Qualifikationsprüfung</td><td class="num">3</td><td class="num">2</td><td>Mittel · Phase 2</td></tr>
+          <tr><td>K8</td><td>Feedback-Auswertung (8 Abschließen)</td><td>Clustert Freitext-Rückmeldungen und Beschwerden, entwirft Abschnitte des Transparenzberichts aus anonymisierten Daten</td><td>Governance, Fachbeirat</td><td class="num">2</td><td class="num">2</td><td>Niedrig · Phase 3</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">N = Nutzen, R = Risiko (Fehlerfolgen, Datenschutz, Neutralität).</p>
+
+      <h3>Bewusst ohne KI</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Bereich</th><th>Begründung</th></tr></thead>
+        <tbody>
+          <tr><td>Zuordnung der Betriebe (M5)</td><td>Neutralität und Ranking-Transparenz verlangen nachvollziehbare, offen dokumentierte Regeln; ein Sprachmodell ist dafür nicht prüfbar genug.</td></tr>
+          <tr><td>Grob-Check-Rechnung (M2) und Vollständigkeitsanzeige (M6)</td><td>Ergebnisse müssen reproduzierbar und vom Fachbeirat freigegeben sein; KI darf nur erklären.</td></tr>
+          <tr><td>Preis-, Qualitäts- oder Produktbewertung</td><td>Widerspricht Neutralitäts-Charta und Abgrenzung (keine Preisempfehlungen); hohes Haftungsrisiko [R].</td></tr>
+          <tr><td>Förder-, Rechts- oder Steuerauskunft im Einzelfall</td><td>Nicht im Umfang des Portals; Assistent verweist auf Förderstelle bzw. Beratung.</td></tr>
+          <tr><td>Sperrung von Betrieben oder Anfragen</td><td>Entscheidung mit Wirkung für Betroffene; bleibt beim Betreiber bzw. Fachbeirat.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="k4">
+      <h2 class="s">4. Welches Modell ist geeignet?</h2>
+      <h3>Anforderungen an das Modell</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Anforderung</th><th>Warum</th><th>Betrifft</th></tr></thead>
+        <tbody>
+          <tr><td>Sehr gutes Deutsch, auch einfache Sprache</td><td>Zielgruppe private Eigentümer; Fachbegriffe erklären</td><td>K1, K2, K4, K7</td></tr>
+          <tr><td>Bild- und PDF-Verständnis (multimodal)</td><td>Fotos von Typenschildern, gescannte Rechnungen, Angebots-PDFs</td><td>K3, K5, K6</td></tr>
+          <tr><td>Zuverlässige strukturierte Ausgabe (JSON)</td><td>Werte fließen in feste Felder der Anfrage bzw. Checkliste</td><td>K3, K5, K6</td></tr>
+          <tr><td>Kontext ≥ 100.000 Token [A]</td><td>Mehrseitige Angebote, Wissensbasis-Ausschnitte</td><td>K1, K6</td></tr>
+          <tr><td>Hosting in der EU, AVV, kein Training</td><td>Feinkonzept Kap. 10/11; Gebäude- und Verbrauchsdaten</td><td>alle</td></tr>
+          <tr><td>Geringe Kosten je Anfrage</td><td>Finanzierung ohne Leadgebühren</td><td>alle</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Kandidaten im Vergleich (Stand 30.10.2026)</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Option</th><th>Modelle (Beispiele)</th><th>Stärken</th><th>Schwächen</th></tr></thead>
+        <tbody>
+          <tr><td><b>A · Open-Weight bei deutschem Anbieter</b><br>STACKIT AI Model Serving, IONOS AI Model Hub</td><td>Llama, Qwen, GPT-OSS, Mistral-Modelle; Embedding-Modelle [K6–K9]</td><td>Rechenzentren in Deutschland, deutsche Anbieter, OpenAI-kompatible API, Abrechnung je Token (STACKIT: Eingabe 0,15–1,50 €, Ausgabe 0,25–1,75 € je Mio. Token) [K8]</td><td>Modellkatalog wechselt, Modelle werden mit Enddatum abgekündigt [K8]; Verfügbarkeit eines geeigneten Bildmodells im Katalog prüfen [A]</td></tr>
+          <tr><td><b>B · Mistral</b><br>Mistral-Cloud (Paris) oder Self-Hosting</td><td>Mistral Medium 3.5 (Flaggschiff, 256.000 Token Kontext); Mistral Small 4 (Apache 2.0, offen) [K4, K5]</td><td>EU-Anbieter mit EU-Hosting, starke europäische Sprachen, offene Gewichte für späteres Self-Hosting</td><td>Bei sehr komplexen Aufgaben ggf. hinter US-Spitzenmodellen; Enterprise-Konditionen über Vertrieb [K5]</td></tr>
+          <tr><td><b>C · Claude</b><br>über AWS Bedrock oder Google Cloud in EU-Region</td><td>Claude Sonnet- und Opus-Modelle [K1, K2]</td><td>Hohe Qualität bei Dokumentverständnis und strukturierter Ausgabe; EU-Regionen verfügbar</td><td>US-Anbieter (CLOUD Act) [K1]; direkte Anthropic-API ohne EU-Region; Frankfurt teils nur über EU-Geo-Routing [K1, K3]</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Empfehlung</h3>
+      <div class="note" style="background:var(--ki-soft);border-left-color:var(--ki)">
+        <p style="margin:0 0 8px"><b>1. Primär Option A</b> (deutscher Anbieter mit Open-Weight-Modellen) für K1, K2, K4, K7 und K8: Text- und Wissensaufgaben, bei denen ein gutes offenes Modell ausreicht und Souveränität für kommunale Partner zählt.</p>
+        <p style="margin:0 0 8px"><b>2. Für die Belegauswertung K3, K5, K6</b> entscheidet der Vergleichstest (Abb. 2): Erreicht ein Modell aus A die Mindestgüte nicht, wird <b>Mistral Medium 3.5 (Option B)</b> eingesetzt; einfache Klassifikationen laufen auf Mistral Small 4 oder einem kleinen Modell aus A.</p>
+        <p style="margin:0 0 8px"><b>3. Option C</b> nur als Qualitätsreferenz im Test oder als Rückfallebene, falls A und B die Mindestgüte verfehlen, mit dokumentierter Abwägung zum CLOUD Act und Zustimmung des Datenschutzbeauftragten [R].</p>
+        <p style="margin:0"><b>4.</b> Kein Modell wird fest verdrahtet: Die KI-Dienstschicht erlaubt einen Wechsel je Baustein; ein quartalsweiser Nachtest sichert die Qualität.</p>
+      </div>
+
+      <figure>
+        <div class="flow">
+          <div class="fbox"><b>1 Testdatensatz</b>40–60 echte Belege aus dem Pilot, mit Einwilligung, geschwärzt</div>
+          <div class="fbox"><b>2 Vergleichstest</b>A, B und C auf gleichen Aufgaben; Feldgenauigkeit, Fehlerarten</div>
+          <div class="fbox hi"><b>3 Auswahl</b>Günstigstes EU-Modell, das die Mindestgüte erreicht</div>
+          <div class="fbox"><b>4 Betrieb</b>Quartalsweiser Nachtest; Wechsel ohne Umbau über Gateway</div>
+        </div>
+        <p class="small" style="margin-top:10px">Mindestgüte [A]: ≥ 95 % korrekt erkannte Pflichtfelder bei Stromrechnung und Typenschild, ≥ 90 % bei Angebots-PDFs; keine erfundenen Werte.</p>
+        <figcaption>Abbildung 2: Vorgehen zur Modellauswahl</figcaption>
+      </figure>
+    </section>
+
+    <section id="k5">
+      <h2 class="s">5. Ist das Modell in der EU gehostet?</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Option</th><th>Rechenort</th><th>EU-Hosting?</th><th>Anbieter / Rechtsraum</th><th>Hinweis</th></tr></thead>
+        <tbody>
+          <tr><td>A · STACKIT</td><td>Region eu01, Deutschland [K6]</td><td><b>Ja</b></td><td>Deutschland (Schwarz Gruppe)</td><td>Keine Speicherung, kein Training mit Kundendaten laut Anbieter [K6]</td></tr>
+          <tr><td>A · IONOS</td><td>Rechenzentren in Deutschland, Endpunkt Berlin [K7, K9]</td><td><b>Ja</b></td><td>Deutschland (IONOS SE)</td><td>Abkündigungstermine der Modelle beobachten [K8]</td></tr>
+          <tr><td>B · Mistral</td><td>Mistral-Cloud Paris; auch über AWS, Azure, Google in der EU [K4]</td><td><b>Ja</b></td><td>Frankreich (EU-Recht)</td><td>AVV im Team-/Enterprise-Tarif bzw. API-Vertrag prüfen [K5][R]</td></tr>
+          <tr><td>B · Mistral Self-Hosting</td><td>Eigene Server oder deutsche Cloud</td><td><b>Ja</b></td><td>nach Wahl</td><td>Nur offene Modelle (z. B. Small 4); Betriebsaufwand</td></tr>
+          <tr class="red"><td>C · Claude (Anthropic-API direkt)</td><td>USA bzw. global [K1]</td><td><b>Nein</b></td><td>USA</td><td>Keine EU-Region für Inferenz oder Datenhaltung verfügbar [K1]</td></tr>
+          <tr class="warn"><td>C · Claude über AWS Bedrock</td><td>EU-Regionen, z. B. Irland, Stockholm; Frankfurt über EU-Geo-Routing [K1, K3]</td><td><b>Ja</b>, mit Einschränkung</td><td>USA (AWS)</td><td>Daten bleiben in der EU-Geografie; Zugriff nach CLOUD Act bleibt möglich [K1]</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>Wichtig:</b> EU-Hosting ist Voraussetzung, nicht die ganze DSGVO-Lösung. Zusätzlich nötig sind ein Auftragsverarbeitungsvertrag, Ausschluss von Training und Speicherung, Pseudonymisierung vor dem Modellaufruf und ein Eintrag im Verarbeitungsverzeichnis je Baustein [R]. Die Verfügbarkeit einzelner Modelle je Region ändert sich laufend und ist vor Vertragsschluss beim Anbieter zu bestätigen.</p>
+    </section>
+
+    <section id="k6">
+      <h2 class="s">6. Zielarchitektur</h2>
+      <p>Die KI wird nicht direkt in die Portalmodule eingebaut, sondern über eine eigene Dienstschicht angebunden. Sie entfernt personenbezogene Daten, verwaltet versionierte Prompt-Vorlagen, prüft Ausgaben gegen Regeln (z. B. Wertebereiche, Pflichtfelder) und protokolliert Aufrufe, Kosten und Qualität.</p>
+      <figure>
+        <div class="arch">
+          <div class="col u">
+            <div class="ab"><b>Kunde</b>Fragen, Fotos, Dokumente</div>
+            <div class="ab"><b>Fachbetrieb</b>Angebots-PDF</div>
+            <div class="ab"><b>Redaktion / Betreiber</b>Entwürfe, Auswertungen</div>
+          </div>
+          <div class="col p">
+            <div class="ab portal"><b>Portal (EU-Hosting)</b><ul><li>M1 Inhalte</li><li>M3 Anfrage-Assistent</li><li>M4 Leistungsbeschreibung</li><li>M5 Zuordnung (ohne KI)</li><li>M6 Antwort &amp; Vergleich</li><li>Verwaltung</li></ul></div>
+          </div>
+          <div class="col g">
+            <div class="ab gw"><b>KI-Dienstschicht (Gateway)</b><ul><li>Pseudonymisierung vor Modellaufruf</li><li>Prompt-Vorlagen versioniert</li><li>Strukturierte Ausgabe und Prüfregeln</li><li>Protokoll, Kosten, Qualität</li><li>Modell austauschbar (OpenAI-kompatible API)</li></ul></div>
+          </div>
+          <div class="col m">
+            <div class="ab m"><b>A · Primär: Open-Weight-Modelle</b>STACKIT oder IONOS, Rechenzentrum Deutschland</div>
+            <div class="ab m"><b>B · Alternative: Mistral</b>Mistral-Cloud Paris (EU-Anbieter)</div>
+            <div class="ab m c"><b>C · Referenz: Claude</b>über AWS Bedrock EU-Region (US-Anbieter)</div>
+          </div>
+        </div>
+        <div class="base">
+          <div></div>
+          <div class="ab"><b>Wissensbasis M1</b>Vektorindex in Deutschland, nur geprüfte Inhalte</div>
+          <div class="ab" style="border-color:var(--ki)"><b>Mensch im Prozess</b>bestätigt jede KI-Ausgabe, bevor sie wirkt</div>
+          <div class="ab" style="border-color:var(--no)"><b>Kein Training mit Portaldaten</b>AVV je Anbieter, keine Speicherung</div>
+        </div>
+        <figcaption>Abbildung 3: Portal, KI-Dienstschicht und EU-Modellanbieter (ab Phase 2)</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>Komponente</th><th>Aufgabe</th><th>Phase</th></tr></thead>
+        <tbody>
+          <tr><td>KI-Dienstschicht (Gateway)</td><td>Einheitliche Schnittstelle, Modellwahl je Baustein, Pseudonymisierung, Protokoll</td><td>Phase 2</td></tr>
+          <tr><td>Prompt-Vorlagen und Ausgabeschemata</td><td>Versioniert wie die Checkliste; Änderung nur mit Freigabe</td><td>Phase 2</td></tr>
+          <tr><td>Wissensbasis (Vektorindex)</td><td>Nur freigegebene M1-Inhalte, Hosting in Deutschland; Index wird bei jeder Inhaltsänderung erneuert</td><td>Phase 2</td></tr>
+          <tr><td>Prüfregeln</td><td>Plausibilitätsprüfung der KI-Ausgabe (z. B. Verbrauch 500–20.000 kWh/a [A]); bei Abweichung Rückfrage statt Übernahme</td><td>Phase 2</td></tr>
+          <tr><td>Qualitätsmonitoring</td><td>Korrekturquote je Feld, Ablehnungen, Kosten je Anfrage; Auswertung monatlich</td><td>Phase 2</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="k7">
+      <h2 class="s">7. Recht, Datenschutz und Neutralität</h2>
+      <p>Die Punkte sind Prüfaufträge [R], keine Rechtsberatung.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Thema</th><th>Vorgesehene Lösung / Prüfauftrag</th></tr></thead>
+        <tbody>
+          <tr><td>KI-Verordnung, Art. 50 (Transparenz)</td><td>Seit 2. August 2026 müssen Nutzer erfahren, dass sie mit einer KI interagieren; der Digital Omnibus hat diesen Termin nicht verschoben [K10, K11]. Umsetzung: klarer Hinweis beim Wissens-Assistenten und an jedem KI-Vorschlag („von KI vorgeschlagen, bitte prüfen“).</td></tr>
+          <tr><td>KI-Verordnung, Hochrisiko</td><td>Die Bausteine K1–K8 fallen nach erster Einschätzung nicht unter Anhang III; Hochrisiko-Pflichten für Anhang-III-Systeme gelten ohnehin erst ab 2. Dezember 2027 [K10, K12]. Einstufung bestätigen [R].</td></tr>
+          <tr><td>KI-Verordnung, Art. 4 (KI-Kompetenz)</td><td>Schulung von Redaktion, Betreiber und Support vor Einsatz; Nachweis dokumentieren [K12].</td></tr>
+          <tr><td>DSGVO</td><td>AVV mit dem Modellanbieter; Zweckbindung; Pseudonymisierung; kein Training; Löschung der Belege nach den Fristen des Feinkonzepts; Datenschutz-Folgenabschätzung für K3 (Fotos aus Wohngebäuden) prüfen [R].</td></tr>
+          <tr><td>Keine automatisierte Einzelentscheidung</td><td>KI-Ausgaben werden immer bestätigt; Zuordnung und Sperrung ohne KI. Damit keine Entscheidung mit rechtlicher Wirkung allein durch KI (Art. 22 DSGVO) [R].</td></tr>
+          <tr><td>Neutralität</td><td>KI-Bausteine, Prompt-Vorlagen und Wissensbasis werden in der Neutralitäts-Charta aufgeführt; Fachbeirat gibt K1 und K7 vor Start frei; Stichproben im Transparenzbericht.</td></tr>
+          <tr><td>Haftung für KI-Antworten</td><td>Wissens-Assistent nur aus geprüften Inhalten, mit Quelle und Stand; Hinweis auf fehlende Einzelfallberatung; Nutzungsbedingungen anpassen [R].</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="k8">
+      <h2 class="s">8. Umsetzung im Phasenplan</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Phase (Feinkonzept)</th><th>KI-Arbeiten</th><th>Ergebnis / Entscheidung</th></tr></thead>
+        <tbody>
+          <tr><td>Phase 1 – Pilot mit Standardsoftware</td><td>Keine KI im Kundenkontakt. K2 intern für die Redaktion. Sammeln von 40–60 Belegen und Angebots-PDFs mit Einwilligung; Vergleichstest A/B/C offline mit geschwärzten Daten.</td><td>Testbericht mit Feldgenauigkeit und Kosten; Modellentscheidung je Baustein [E]</td></tr>
+          <tr><td>Phase 2 – eigene Webanwendung</td><td>KI-Dienstschicht, K3 und K6 produktiv; danach K4, K5, K7; K1 nach Freigabe durch Fachbeirat.</td><td>Kennzahlen: Korrekturquote, Abbruchquote, Zeit bis Angebot</td></tr>
+          <tr><td>Phase 3 – Ausbau</td><td>K8 und Erweiterungen (z. B. weitere Gewerke); Prüfung Self-Hosting eines offenen Modells, falls Volumen und Kosten es rechtfertigen.</td><td>Entscheidung Self-Hosting ja/nein [E]</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Kennzahlen für die KI-Bausteine [A]</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Kennzahl</th><th>Zielwert</th></tr></thead>
+        <tbody>
+          <tr><td>Vom Nutzer unverändert übernommene KI-Vorschläge (K3, K6)</td><td>≥ 85 %</td></tr>
+          <tr><td>Erfundene Werte (Feld befüllt, im Beleg nicht vorhanden)</td><td>0 im Test; im Betrieb ≤ 0,5 %</td></tr>
+          <tr><td>Antworten des Wissens-Assistenten mit korrekter Quellenangabe (Stichprobe)</td><td>≥ 95 %</td></tr>
+          <tr><td>KI-Kosten je abgeschlossener Anfrage</td><td>im niedrigen Cent- bis Euro-Bereich; Obergrenze festlegen [E]</td></tr>
+          <tr><td>Zeitersparnis Betriebe bei der Angebotsantwort (Befragung)</td><td>spürbar, ≥ 50 % der Betriebe bestätigen</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="k9">
+      <h2 class="s">9. Risiken und Gegenmaßnahmen</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Risiko</th><th>Gegenmaßnahme</th></tr></thead>
+        <tbody>
+          <tr><td>KI liest Werte falsch oder erfindet sie</td><td>Pflichtbestätigung, Prüfregeln, Anzeige der Fundstelle im Beleg, Feld bleibt leer statt geraten</td></tr>
+          <tr><td>Wissens-Assistent gibt falsche oder veraltete Auskunft</td><td>Nur geprüfte Inhalte mit Prüftermin; abgelaufene Inhalte nicht als Quelle; Stichproben; Feedback-Knopf</td></tr>
+          <tr><td>Eindruck fehlender Neutralität</td><td>Keine KI in Zuordnung und Bewertung; Offenlegung aller KI-Bausteine in der Charta und im Transparenzbericht</td></tr>
+          <tr><td>Datenabfluss / Drittlandzugriff</td><td>EU-Anbieter primär, Pseudonymisierung, AVV, kein Training; Option C nur nach Abwägung [R]</td></tr>
+          <tr><td>Modell wird abgekündigt oder Preis steigt</td><td>Gateway mit austauschbaren Modellen, quartalsweiser Nachtest, zweiter Anbieter vorbereitet</td></tr>
+          <tr><td>Kosten laufen aus dem Ruder</td><td>Kostenlimit je Anfrage und Monat; kleine Modelle für einfache Aufgaben</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="k10">
+      <h2 class="s">10. Offene Entscheidungen</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Nr.</th><th>Entscheidung</th><th>Bis</th></tr></thead>
+        <tbody>
+          <tr><td>EK1</td><td>Freigabe des KI-Einsatzes im Grundsatz und Aufnahme in die Neutralitäts-Charta (Fachbeirat)</td><td>Start Phase 1</td></tr>
+          <tr><td>EK2</td><td>Primäranbieter Option A: STACKIT oder IONOS (Modellkatalog, Bildmodell, Vertrag, Preis)</td><td>Ende Vergleichstest</td></tr>
+          <tr><td>EK3</td><td>Modell je Baustein für K3, K5, K6 nach Vergleichstest; Einsatz von Option C ja/nein</td><td>Ende Phase 1</td></tr>
+          <tr><td>EK4</td><td>Einführung Wissens-Assistent K1 für Kunden ja/nein, Umfang und Hinweistexte</td><td>Phase 2</td></tr>
+          <tr><td>EK5</td><td>Kostenobergrenze je Anfrage und Monat</td><td>Go Phase 2</td></tr>
+          <tr><td>EK6</td><td>Self-Hosting eines offenen Modells</td><td>Phase 3</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="quellen">
+      <h2 class="s">Quellen (abgerufen am 30.10.2026)</h2>
+      <ol class="small" style="padding-left:20px;list-style:none">
+        <li>[K1] KIberblick: EU-Region für Claude – was sie löst, was nicht (24.08.2026). <a href="https://kiberblick.de/aktuell/2026/2026-08-24-claude-datenresidenz-eu-umweg/">kiberblick.de</a></li>
+        <li>[K2] Requesty: Claude with EU data residency (Anbieterseite). <a href="https://www.requesty.ai/eu-new/claude">requesty.ai</a></li>
+        <li>[K3] innFactory: Anthropic Claude – Modelle und EU-Hosting (Anbieterseite). <a href="https://innfactory.ai/de/ki-modelle/anthropic-claude/">innfactory.ai</a></li>
+        <li>[K4] innFactory: Mistral AI – Modelle und Hosting-Optionen (Anbieterseite). <a href="https://innfactory.ai/de/ki-modelle/mistral/">innfactory.ai</a></li>
+        <li>[K5] KI-Syndikat: Mistral AI – Tarife und Modelle. <a href="https://www.ki-syndikat.de/tools/mistral/">ki-syndikat.de</a></li>
+        <li>[K6] innFactory: STACKIT AI Model Serving (Partnerseite). <a href="https://innfactory.de/de/cloud/stackit/produkte/ai-model-serving/">innfactory.de</a></li>
+        <li>[K7] European Alternatives: IONOS AI Model Hub. <a href="https://european-alternatives.eu/de/produkt/ionos-ai-model-hub">european-alternatives.eu</a></li>
+        <li>[K8] WZ-IT: Europäische LLM-APIs im Vergleich (Stand Sept./Okt. 2026). <a href="https://wz-it.com/blog/europaeische-llm-api-vergleich/">wz-it.com</a></li>
+        <li>[K9] Skill Sprinters: Private AI auf deutschen Servern 2026. <a href="https://skill-sprinters.de/blog/tools/private-ai-deutsche-server-2026-warum-mittelstand-lokal-hostet/">skill-sprinters.de</a></li>
+        <li>[K10] Process Excellence Network: EU AI Act 2026 – what actually changed. <a href="https://www.processexcellencenetwork.com/ai/articles/eu-ai-act-2026-what-actually-changed-and-what-deployers-still-must-do">processexcellencenetwork.com</a></li>
+        <li>[K11] Skill Sprinters: KI-Chatbot-Kennzeichnungspflicht 2026. <a href="https://skill-sprinters.de/blog/news/ki-chatbot-kennzeichnungspflicht-website-2026/">skill-sprinters.de</a></li>
+        <li>[K12] BLCK ALPACA: EU-AI-Act-Implementation-Tracker 2026/2027. <a href="https://blckalpaca.at/de/wissen/ki-agenten/zukunft-agentic-ai/eu-ai-act-implementation-2026-2027">blckalpaca.at</a></li>
+      </ol>
+      <p class="small">Mehrere Quellen sind Anbieter- oder Partnerseiten; Modellverfügbarkeit, Regionen und Preise vor Vertragsschluss direkt beim Anbieter bestätigen. Mit [A] gekennzeichnete Werte sind Planungsannahmen. Keine Rechtsberatung.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

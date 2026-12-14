@@ -1,0 +1,1604 @@
+{
+  "name": "05 Google-Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# 1 · Daten beobachten (Trigger)",
+        "height": 886,
+        "width": 2500,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        544
+      ],
+      "typeVersion": 1,
+      "id": "843f71e7-bce9-42a6-a2d0-b55945573286",
+      "name": "Abschnitt 1"
+    },
+    {
+      "parameters": {
+        "content": "## Review-Mail automatisch verschicken\n\n**Worum geht es?**\nIn der Tabelle „Vertriebs-Tracking“ werden Angebote verfolgt. Sobald bei einem Angebot **Erstgespräch** und **Angebot erstellt** abgehakt sind, bekommt der Reviewer automatisch eine E-Mail. Niemand muss mehr manuell Bescheid geben.\n\n**Ablauf**\nTabelle ändert sich → Filter prüft die Häkchen → E-Mail an Reviewer\n\n**Das lernt man hier**\n- Einen Workflow durch eine Änderung in Google Sheets starten\n- Mit einem Filter nur passende Zeilen durchlassen\n- Werte aus der Tabelle in eine E-Mail einsetzen\n\n**Vorbereitung**\n- Google-Tabelle mit den Spalten: Angebots ID, Kunde, Bearbeiter, Erstgespräch, Angebot erstellt, Reviewer, Review fertig, Angebot versendet, Kommentar\n- „Erstgespräch“ und „Angebot erstellt“ als Kästchen (Google Sheets: Einfügen → Kästchen)\n- In der Spalte „Reviewer“ steht eine E-Mail-Adresse\n- Google-Zugang in n8n verbunden (Sheets + Gmail)\n\n⚠️ Nach dem Import in jedem Google-Node die **eigene** Tabelle auswählen.\n\n**Testen**\nIm Trigger auf „Fetch Test Event“ klicken, dann Schritt für Schritt weiter. Dauerhaft läuft der Workflow erst, wenn er oben rechts **aktiv** geschaltet ist.",
+        "height": 720,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        608
+      ],
+      "typeVersion": 1,
+      "id": "0170f6a5-e0fd-4c9d-a9cb-f855627144c5",
+      "name": "Erklärung 1"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "options": {
+          "columnsToWatch": [
+            "Erstgespräch",
+            "Angebot erstellt"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "id": "12b06d1c-0ec0-4e9e-bff0-fc090c28040a",
+      "name": "Google Sheets Trigger",
+      "position": [
+        992,
+        672
+      ],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "V2WSK52lpMez7ffX",
+          "name": "Google Sheets Trigger Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ① Google Sheets Trigger\n*Im Node-Menü: Google Sheets → Triggers*\n\n**Aufgabe:** Startet den Workflow, wenn sich in der Tabelle etwas ändert.\n\n**Einstellungen**\n- **Poll Times:** Every Minute → n8n schaut jede Minute nach\n- **Document / Sheet:** Vertriebs-Tracking / Tabellenblatt1\n- **Trigger On:** Row Added or Updated (neue oder geänderte Zeile)\n- **Options → Columns to Watch:** Erstgespräch, Angebot erstellt → nur Änderungen in diesen Spalten zählen\n\n💡 Ein Trigger ist immer der Startpunkt eines Workflows.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "8ce1600e-d899-4b11-85d2-66ab084b6a44",
+      "name": "Notiz 1.1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5b5edb97-0e5a-485d-97b6-6c3fb4980b53",
+              "leftValue": "={{ $json['Erstgespräch'] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2e441f6a-8bc3-482f-9755-0aca2daeb586",
+              "leftValue": "={{ $json['Angebot erstellt'] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "id": "6f913c0a-0e43-4611-a987-5c12df3e7534",
+      "name": "Filter",
+      "position": [
+        1360,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ② Filter\n*Im Node-Menü: Filter*\n\n**Aufgabe:** Lässt nur Zeilen durch, bei denen beide Häkchen gesetzt sind. Alles andere stoppt hier.\n\n**Einstellungen**\n- Bedingung 1: `{{ $json['Erstgespräch'] }}` → Boolean → is equal to → true\n- Verknüpfung: **AND** (beide müssen stimmen)\n- Bedingung 2: `{{ $json['Angebot erstellt'] }}` → Boolean → is equal to → true\n- **Convert types where required:** an\n\n💡 Google Sheets liefert ein Häkchen als Text „TRUE“. Die Option macht daraus einen echten Ja/Nein-Wert.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "962bf054-ea20-4cdc-87a1-e6cfcf2aaa2b",
+      "name": "Notiz 1.2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Reviewer }}",
+        "subject": "Angebots-Review",
+        "emailType": "text",
+        "message": "=Hallo,\ndas Angebot {{ $json['Angebots ID'] }} für den Kunden {{ $json.Kunde }} wurde erstellt und ist bereit zum Review.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "id": "81a5e0f8-c159-4803-a0d4-c9e317f15155",
+      "name": "Send a message",
+      "webhookId": "7cea2795-37c3-4c65-84ef-fdb6f7475eb0",
+      "position": [
+        1712,
+        672
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qGkQwziu7l8zJFHU",
+          "name": "Gmail account Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ③ Send a message\n*Im Node-Menü: Gmail → Send a message*\n\n**Aufgabe:** Schickt dem Reviewer eine E-Mail.\n\n**Einstellungen**\n- **To:** `{{ $json.Reviewer }}` → Adresse kommt direkt aus der Tabelle\n- **Subject:** Angebots-Review\n- **Email Type:** Text\n- **Message:** Text mit Platzhaltern für Angebots ID und Kunde\n- **Options → Append n8n Attribution:** aus → kein n8n-Hinweis unter der Mail\n\n💡 Platzhalter einfügen: Feld links im Input-Bereich anklicken und per Drag & Drop in das Textfeld ziehen.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1616,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "c77faa4a-a15f-4abc-8ca9-4925f823312f",
+      "name": "Notiz 1.3"
+    },
+    {
+      "parameters": {
+        "content": "# 2 · Daten hinzufügen",
+        "height": 934,
+        "width": 2500,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        1504
+      ],
+      "typeVersion": 1,
+      "id": "21ff65ca-b13f-4fa8-bc4b-c030f46b2048",
+      "name": "Abschnitt 2"
+    },
+    {
+      "parameters": {
+        "content": "## Neue Opportunity per Formular\n\n**Worum geht es?**\nNeue Verkaufschancen werden über ein einfaches Web-Formular erfasst. n8n vergibt automatisch die nächste freie Angebots-ID (A001, A002, …) und trägt alles in die Tabelle ein.\n\n**Ablauf**\nFormular → Tabelle lesen → nächste ID berechnen → Zeile eintragen\n\n**Das lernt man hier**\n- Ein Formular als Startpunkt nutzen\n- Daten aus Google Sheets lesen\n- Mit einem kleinen Code-Baustein rechnen\n- Zeilen anlegen oder aktualisieren\n\n**Testen**\nAm Formular-Node „Execute step“ klicken. Das Formular öffnet sich im Browser → ausfüllen → absenden. Danach in der Tabelle nachsehen: neue Zeile mit neuer ID.",
+        "height": 528,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        1568
+      ],
+      "typeVersion": 1,
+      "id": "02ac60c0-4d1d-4234-a15a-e0a39d6754ba",
+      "name": "Erklärung 2"
+    },
+    {
+      "parameters": {
+        "formTitle": "Neue Sales Opportunity",
+        "formDescription": "Mit diesem Formular wird eine neue Sales-Opportunity angelegt. Die Angebots-ID wird automatisch vergeben.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Kunde",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Bearbeiter",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "id": "d9530b1f-8cf4-4993-8230-b29c278ce477",
+      "name": "On form submission",
+      "webhookId": "5e94b5a0-e229-4ead-97d7-4b603c5987e3",
+      "position": [
+        992,
+        1632
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ① On form submission\n*Im Node-Menü: n8n Form → On form submission*\n\n**Aufgabe:** Zeigt ein Web-Formular. Jede Abgabe startet den Workflow.\n\n**Einstellungen**\n- **Form Title / Description:** Überschrift und kurzer Text im Formular\n- **Form Elements:** Kunde (Text), Bearbeiter (Email)\n- **Required Field:** an → Feld darf nicht leer bleiben\n- Kein Feld für die ID – die vergibt n8n selbst\n\n💡 Test-URL nur zum Ausprobieren. Für den echten Einsatz Workflow aktivieren und die Production-URL teilen.",
+        "height": 624,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        1776
+      ],
+      "typeVersion": 1,
+      "id": "93682ddd-e0e1-4da3-84d4-c2e429c04b92",
+      "name": "Notiz 2.1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "3830929c-4efd-4b7d-97c4-8eea3e6ec512",
+      "name": "Get row(s) in sheet1",
+      "alwaysOutputData": true,
+      "position": [
+        1360,
+        1632
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ② Get row(s) in sheet1\n*Im Node-Menü: Google Sheets → Get row(s) in sheet*\n\n**Aufgabe:** Holt alle vorhandenen Zeilen. So kann der nächste Schritt die höchste ID finden.\n\n**Einstellungen**\n- **Operation:** Get Row(s)\n- **Document / Sheet:** Vertriebs-Tracking / Tabellenblatt1\n- **Filters:** keine → alle Zeilen\n- Reiter **Settings → Always Output Data:** an\n\n⚠️ Ohne „Always Output Data“ stoppt der Workflow bei einer leeren Tabelle, weil es nichts weiterzugeben gibt.",
+        "height": 624,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        1776
+      ],
+      "typeVersion": 1,
+      "id": "d306fab1-0827-43fd-b714-d4e25af0d188",
+      "name": "Notiz 2.2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Alle Zeilen aus dem Node \"Get row(s) in sheet1\" holen\nconst rows = $('Get row(s) in sheet1').all();\n\n// 2. Die Daten aus dem Formular holen\nconst formData = $('On form submission').first().json;\n\n// 3. Gültige IDs (z. B. \"A007\") in Zahlen umwandeln\nconst nummern = rows\n  .map(r => r.json['Angebots ID'])\n  .filter(id => typeof id === 'string' && /^A\\d+$/.test(id))\n  .map(id => parseInt(id.slice(1), 10));\n\n// 4. Höchste Zahl + 1 (leere Tabelle: Start bei 1)\nconst naechsteNummer = nummern.length > 0 ? Math.max(...nummern) + 1 : 1;\n\n// 5. Dreistellig formatieren, z. B. 8 -> \"A008\"\nconst neueId = 'A' + String(naechsteNummer).padStart(3, '0');\n\n// 6. Formulardaten + neue ID als ein Datensatz weitergeben\nreturn [{ json: { ...formData, 'Angebots ID': neueId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "bc2b2955-925f-4cf8-9d64-23d6204be584",
+      "name": "Code in JavaScript",
+      "position": [
+        1712,
+        1632
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ③ Code in JavaScript\n*Im Node-Menü: Code → Code in JavaScript*\n\n**Aufgabe:** Findet die höchste Angebots-ID und zählt eins hoch.\n\n**So arbeitet der Code**\n1. Alle IDs aus „Get row(s) in sheet1“ holen\n2. Nur gültige IDs behalten (A + Zahl)\n3. Höchste Zahl suchen, +1 rechnen\n4. Dreistellig formatieren: 8 → A008\n5. Mit den Formulardaten zusammenführen\n\n**Einstellungen**\n- **Mode:** Run Once for All Items\n- **Language:** JavaScript\n\n⚠️ `$('Get row(s) in sheet1')` muss genau so heißen wie der Node. Wird ein Node umbenannt, im Code mitändern.",
+        "height": 656,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1616,
+        1776
+      ],
+      "typeVersion": 1,
+      "id": "6a2eaa58-6aaa-4994-90e6-1a3eaac7b0fe",
+      "name": "Notiz 2.3"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Kunde": "={{ $json.Kunde }}",
+            "Bearbeiter": "={{ $json.Bearbeiter }}",
+            "Angebots ID": "={{ $json['Angebots ID'] }}"
+          },
+          "matchingColumns": [
+            "Angebots ID"
+          ],
+          "schema": [
+            {
+              "id": "Angebots ID",
+              "displayName": "Angebots ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kunde",
+              "displayName": "Kunde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Bearbeiter",
+              "displayName": "Bearbeiter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Erstgespräch",
+              "displayName": "Erstgespräch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Angebot erstellt",
+              "displayName": "Angebot erstellt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reviewer",
+              "displayName": "Reviewer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review fertig",
+              "displayName": "Review fertig",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Angebot versendet",
+              "displayName": "Angebot versendet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Kommentar",
+              "displayName": "Kommentar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "18c0ac93-fb17-4aa5-bae0-26a3473eb005",
+      "name": "Append or update row in sheet",
+      "position": [
+        2080,
+        1632
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ④ Append or update row in sheet\n*Im Node-Menü: Google Sheets → Append or update row in sheet*\n\n**Aufgabe:** Schreibt die neue Opportunity in die Tabelle.\n\n**Einstellungen**\n- **Operation:** Append or Update Row\n- **Column to match on:** Angebots ID\n  - ID gibt es schon → Zeile wird aktualisiert\n  - ID ist neu → neue Zeile wird angehängt\n- **Values to Send:**\n  - Angebots ID: `{{ $json['Angebots ID'] }}`\n  - Kunde: `{{ $json.Kunde }}`\n  - Bearbeiter: `{{ $json.Bearbeiter }}`\n\n💡 Nicht ausgefüllte Spalten bleiben einfach leer.",
+        "height": 656,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1968,
+        1776
+      ],
+      "typeVersion": 1,
+      "id": "88bef72e-9907-47df-9ae3-3b1a17849fec",
+      "name": "Notiz 2.4"
+    },
+    {
+      "parameters": {
+        "content": "# 3 · Daten löschen",
+        "height": 838,
+        "width": 2500,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        2528
+      ],
+      "typeVersion": 1,
+      "id": "dc4cb56d-113d-4f74-9ddb-1026022d2475",
+      "name": "Abschnitt 3"
+    },
+    {
+      "parameters": {
+        "content": "## Angebot löschen\n\n**Worum geht es?**\nEine Angebots-ID wird in ein Formular eingegeben. n8n sucht alle Zeilen mit dieser ID und löscht sie aus der Tabelle.\n\n**Ablauf**\nFormular → passende Zeilen suchen → sortieren → löschen\n\n**Das lernt man hier**\n- Zeilen gezielt suchen (Filter)\n- Warum die Reihenfolge beim Löschen wichtig ist\n- Ein Node läuft automatisch einmal pro Datensatz\n\n⚠️ **Löschen ist endgültig.** Zum Üben eine Kopie der Tabelle nutzen. Notfalls hilft in Google Sheets: Datei → Versionsverlauf.\n\n**Testen**\nFormular öffnen, eine vorhandene ID eingeben (z. B. A003), absenden und die Tabelle prüfen.",
+        "height": 560,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        2592
+      ],
+      "typeVersion": 1,
+      "id": "2ef9ecce-e3b6-43b9-a6b7-1b5654418efe",
+      "name": "Erklärung 3"
+    },
+    {
+      "parameters": {
+        "formTitle": "Angebot löschen",
+        "formDescription": "Angebots-ID eingeben. Alle Zeilen mit dieser ID werden aus der Tabelle gelöscht.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Angebots ID",
+              "placeholder": "z. B. A003",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "id": "29658ce5-9950-4c8b-a37c-6f70b8451bcc",
+      "name": "On form submission1",
+      "webhookId": "6d456241-844e-4a7e-b851-e6b7f1d1dabd",
+      "position": [
+        992,
+        2640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ① On form submission1\n*Im Node-Menü: n8n Form → On form submission*\n\n**Aufgabe:** Fragt ab, welches Angebot gelöscht werden soll, und startet den Workflow.\n\n**Einstellungen**\n- **Form Elements:** Angebots ID (Text)\n- **Placeholder:** „z. B. A003“ → grauer Beispieltext im Feld\n- **Required Field:** an\n\n💡 Jeder Workflow braucht einen Startpunkt (Trigger). Erst dann lässt er sich als Ganzes ausführen.",
+        "height": 528,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        2784
+      ],
+      "typeVersion": 1,
+      "id": "593cf1d5-b794-4b22-902e-a59a700d9331",
+      "name": "Notiz 3.1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Angebots ID",
+              "lookupValue": "={{ $json['Angebots ID'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "cd382c4b-d5fa-4f5f-ba30-9a3eabd5eb73",
+      "name": "Get row(s) in sheet2",
+      "position": [
+        1360,
+        2640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ② Get row(s) in sheet2\n*Im Node-Menü: Google Sheets → Get row(s) in sheet*\n\n**Aufgabe:** Sucht alle Zeilen mit der eingegebenen ID.\n\n**Einstellungen**\n- **Operation:** Get Row(s)\n- **Filters → Column:** Angebots ID\n- **Filters → Value:** `{{ $json['Angebots ID'] }}` (aus dem Formular)\n\n**Ergebnis:** jede passende Zeile inkl. Zeilennummer `row_number`. Kein Treffer → der Workflow endet, nichts wird gelöscht.\n\n⚠️ Den Filterwert nie leer lassen – sonst gibt es unerwartete Treffer.",
+        "height": 560,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        2784
+      ],
+      "typeVersion": 1,
+      "id": "52c96fae-94bc-4344-8463-b184f6a9c23d",
+      "name": "Notiz 3.2"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "row_number",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {
+          "disableDotNotation": false
+        }
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "id": "3c6b25c0-c0d4-4c45-9c51-1a451076fe7c",
+      "name": "Sort",
+      "position": [
+        1712,
+        2640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ③ Sort\n*Im Node-Menü: Sort*\n\n**Aufgabe:** Bringt die Zeilen in die richtige Lösch-Reihenfolge.\n\n**Einstellungen**\n- **Field Name:** row_number\n- **Order:** Descending (größte Nummer zuerst)\n\n**Warum?** Beispiel: Zeilen 3 und 5 sollen weg.\n- Falsch: erst 3 löschen → Zeile 5 rutscht auf Platz 4 → in Zeile 5 wird eine falsche Zeile gelöscht\n- Richtig: erst 5, dann 3 → nichts verrutscht",
+        "height": 528,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1616,
+        2784
+      ],
+      "typeVersion": 1,
+      "id": "c3f7b021-43af-43d0-ad5c-06f37395974b",
+      "name": "Notiz 3.3"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "startIndex": "={{ $json.row_number }}"
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "163fbe43-a403-4aa6-b44d-442927aab17d",
+      "name": "Delete rows or columns from sheet",
+      "position": [
+        2080,
+        2640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ④ Delete rows or columns from sheet\n*Im Node-Menü: Google Sheets → Delete rows or columns from sheet*\n\n**Aufgabe:** Löscht die gefundenen Zeilen.\n\n**Einstellungen**\n- **Operation:** Delete Rows or Columns\n- **To Delete:** Rows\n- **Start Row Number:** `{{ $json.row_number }}`\n- **Number of Rows to Delete:** 1\n\n💡 Der Node läuft automatisch einmal pro gefundener Zeile – in der sortierten Reihenfolge.",
+        "height": 528,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1968,
+        2784
+      ],
+      "typeVersion": 1,
+      "id": "91b4842d-744c-4bd0-9745-56519ade3d9b",
+      "name": "Notiz 3.4"
+    },
+    {
+      "parameters": {
+        "content": "# 4 · KI-Agent",
+        "height": 1438,
+        "width": 2500,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        3440
+      ],
+      "typeVersion": 1,
+      "id": "59a11c09-f5bf-4a45-a147-1e307690cbf1",
+      "name": "Abschnitt 4"
+    },
+    {
+      "parameters": {
+        "content": "## KI-Agent legt Opportunities an\n\n**Worum geht es?**\nWie Workflow 2 – nur per Chat statt Formular. Zum Beispiel:\n„Leg eine Opportunity für die Müller GmbH an, Bearbeiterin ist anna@firma.de“\nDer Agent liest die Tabelle, findet die nächste freie ID und trägt die Zeile ein.\n\n**Ein Agent besteht aus vier Teilen**\n- **Anweisung** (System Message): Rolle und Regeln\n- **Gehirn** (Chat Model): versteht Sprache und entscheidet\n- **Gedächtnis** (Memory): merkt sich das Gespräch\n- **Werkzeuge** (Tools): Aktionen, die der Agent ausführen darf\n\n**Ablauf**\nChat-Nachricht → Agent überlegt → nutzt Werkzeuge → antwortet\n\n**Testen**\nUnten auf „Open chat“ klicken und eine Nachricht schreiben. In den Logs sieht man, welche Werkzeuge der Agent benutzt hat.\n\n💡 Der Agent hat zwei Werkzeuge: eins zum Lesen und eins zum Schreiben. Ohne Lese-Werkzeug könnte er die nächste ID nur raten.",
+        "height": 608,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        3504
+      ],
+      "typeVersion": 1,
+      "id": "cada001b-0cc5-45ba-b4e0-1d722e342f86",
+      "name": "Erklärung 4"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "id": "cddd9f88-8144-4541-b53a-47bc9ffb6634",
+      "name": "When chat message received",
+      "webhookId": "ec12c122-5796-45d3-804c-b4112b495462",
+      "position": [
+        992,
+        3968
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ① When chat message received\n*Im Node-Menü: Chat Trigger → When chat message received*\n\n**Aufgabe:** Startet den Workflow bei jeder Nachricht im n8n-Chat und gibt den Text als `chatInput` an den Agenten weiter.\n\n**Einstellungen:** keine nötig.\n\n💡 Mit „Make Chat Publicly Available“ lässt sich der Chat später auch für andere freigeben.",
+        "height": 432,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        3504
+      ],
+      "typeVersion": 1,
+      "id": "aa7016eb-cc3f-4f72-bdfa-bfc904ac06eb",
+      "name": "Notiz 4.1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "# Rolle\nDu bist ein hilfreicher Assistent für unser Vertriebsteam. Du legst neue Opportunities in der Tabelle „Vertriebs-Tracking“ an.\n\n# Werkzeuge\n- „Get row(s) in sheet in Google Sheets“: liest alle vorhandenen Zeilen der Tabelle.\n- „Append row in sheet in Google Sheets“: legt eine neue Zeile an.\n\n# Ablauf\n1. Prüfe, ob Kunde und Bearbeiter (E-Mail-Adresse) genannt wurden. Fehlt etwas, frage nach.\n2. Rufe „Get row(s) in sheet in Google Sheets“ auf und finde die höchste Angebots-ID (Format: A + drei Ziffern, z. B. A007).\n3. Die neue ID ist die höchste Nummer + 1, z. B. A008. Ist die Tabelle leer, nimm A001.\n4. Rufe „Append row in sheet in Google Sheets“ auf mit Angebots ID, Kunde und Bearbeiter.\n5. Bestätige kurz auf Deutsch, was du eingetragen hast.\n\n# Regeln\n- Erfinde keine Daten.\n- Der Bearbeiter muss eine gültige E-Mail-Adresse sein."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "id": "fa3f9d18-255e-4f8c-bc43-a2da8c8c9306",
+      "name": "AI Agent",
+      "position": [
+        1440,
+        3968
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ② AI Agent\n*Im Node-Menü: AI Agent*\n\n**Aufgabe:** Das Herzstück. Liest die Nachricht, entscheidet, welches Werkzeug nötig ist, und antwortet.\n\n**Einstellungen**\n- **Source for Prompt:** Connected Chat Trigger Node → nimmt automatisch den Chat-Text\n- **Options → System Message:** die Arbeitsanweisung (Rolle, Werkzeuge, Ablauf in Schritten, Regeln)\n\n💡 Eine gute System Message ist wie eine Einarbeitung für neue Kolleg:innen: klar, in Schritten, mit Beispiel.\n⚠️ Werkzeuge in der System Message genau so nennen, wie die Tool-Nodes heißen.",
+        "height": 432,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1312,
+        3504
+      ],
+      "typeVersion": 1,
+      "id": "a6f5cd39-bfa7-43bf-ad32-59eb1481665f",
+      "name": "Notiz 4.2"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "id": "806a5826-79ce-4aee-b102-582f1fa5e43e",
+      "name": "Google Gemini Chat Model",
+      "position": [
+        1360,
+        4192
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0AoENtycbwwPgzuV",
+          "name": "Google Gemini API Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ③ Google Gemini Chat Model\n*Im Node-Menü: am Agenten unten „Chat Model +“ → Google Gemini Chat Model*\n\n**Aufgabe:** Das „Gehirn“ des Agenten.\n\n**Einstellungen**\n- **Credential:** API-Key aus Google AI Studio\n- **Model:** gemini-3.1-flash-lite-preview (schnell und günstig)\n\n⚠️ Preview-Modelle werden manchmal abgeschaltet. Dann einfach ein anderes Modell aus der Liste wählen.\n💡 Andere Anbieter (z. B. OpenAI) funktionieren genauso – nur diesen Node austauschen.",
+        "height": 528,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        4336
+      ],
+      "typeVersion": 1,
+      "id": "669c4e92-64f8-4adf-89a6-6e31e6330641",
+      "name": "Notiz 4.3"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "id": "50736a3c-03b9-46ad-92ba-96141681e27d",
+      "name": "Simple Memory",
+      "position": [
+        1712,
+        4192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ④ Simple Memory\n*Im Node-Menü: am Agenten unten „Memory +“ → Simple Memory*\n\n**Aufgabe:** Merkt sich den Gesprächsverlauf. So versteht der Agent Nachfragen wie „Ändere den Kunden auf …“.\n\n**Einstellungen**\n- **Context Window Length:** 10 → die letzten 10 Gesprächsrunden werden mitgegeben\n\n💡 Das Gedächtnis gilt nur für die aktuelle Chat-Sitzung.",
+        "height": 512,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1616,
+        4336
+      ],
+      "typeVersion": 1,
+      "id": "77902ae9-48eb-4eff-8d1d-af7dc1d528a8",
+      "name": "Notiz 4.4"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Liest alle vorhandenen Opportunities aus der Tabelle Vertriebs-Tracking. Nutze dieses Werkzeug, um die höchste vorhandene Angebots-ID zu finden.",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "id": "e1c78dd1-666e-4004-aab2-c5eaee3158e2",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "position": [
+        2080,
+        4192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ⑤ Get row(s) in sheet in Google Sheets\n*Im Node-Menü: am Agenten unten „Tool +“ → Google Sheets → Get row(s) in sheet*\n\n**Aufgabe:** Werkzeug zum Nachschauen. Damit liest der Agent alle Zeilen und findet die höchste ID.\n\n**Einstellungen**\n- **Tool Description:** Set Manually → kurz beschreiben, wofür das Werkzeug da ist\n- **Operation:** Get Row(s)\n- **Document / Sheet:** Vertriebs-Tracking / Tabellenblatt1\n\n💡 Anhand der Beschreibung entscheidet der Agent, ob er das Werkzeug braucht.",
+        "height": 560,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1968,
+        4336
+      ],
+      "typeVersion": 1,
+      "id": "2c27c8c0-cf45-4f65-ba66-6eaf4997fd3d",
+      "name": "Notiz 4.5"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Legt eine neue Opportunity als neue Zeile in der Tabelle Vertriebs-Tracking an.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs",
+          "cachedResultName": "Felix Kurs KW46 - Vertriebs-Tracking 2026-11-06 15:20",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 101681729,
+          "cachedResultName": "Vertriebs-Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RvMm5BduC7A018kJGgMJv2WvEW-NR1zKgb_NXLHtAbs/edit#gid=101681729"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Angebots ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Angebots_ID', `Neue Angebots-ID im Format A + drei Ziffern, z. B. A008`, 'string') }}",
+            "Kunde": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Kunde', `Name des Kunden bzw. der Firma`, 'string') }}",
+            "Bearbeiter": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Bearbeiter', `E-Mail-Adresse der zuständigen Person`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Angebots ID",
+              "displayName": "Angebots ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Kunde",
+              "displayName": "Kunde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Bearbeiter",
+              "displayName": "Bearbeiter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Erstgespräch",
+              "displayName": "Erstgespräch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Angebot erstellt",
+              "displayName": "Angebot erstellt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Reviewer",
+              "displayName": "Reviewer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Review fertig",
+              "displayName": "Review fertig",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Angebot versendet",
+              "displayName": "Angebot versendet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Kommentar",
+              "displayName": "Kommentar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "id": "a8db6f24-a4d3-427a-b7e1-f7fc2f02bd82",
+      "name": "Append row in sheet in Google Sheets",
+      "position": [
+        2432,
+        4192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ⑥ Append row in sheet in Google Sheets\n*Im Node-Menü: am Agenten unten „Tool +“ → Google Sheets → Append row in sheet*\n\n**Aufgabe:** Werkzeug zum Eintragen einer neuen Opportunity.\n\n**Einstellungen**\n- **Tool Description:** Set Manually\n- **Operation:** Append Row\n- **Mapping:** Map Each Column Manually\n- Angebots ID, Kunde, Bearbeiter: jeweils ✨ „Let the model define this parameter“ → der Agent füllt den Wert selbst\n- Pro Feld eine kurze Beschreibung, z. B. „Format A + drei Ziffern“\n- Übrige Spalten entfernt → bleiben leer",
+        "height": 544,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2336,
+        4336
+      ],
+      "typeVersion": 1,
+      "id": "5ff226ba-1f88-4cfd-88b2-0364856342cc",
+      "name": "Notiz 4.6"
+    },
+    {
+      "parameters": {
+        "content": "# 5 · Neues Sheet erstellen",
+        "height": 886,
+        "width": 2500,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        4960
+      ],
+      "typeVersion": 1,
+      "id": "fcb2740f-07a2-4119-b290-e2f3e99cc255",
+      "name": "Abschnitt 5"
+    },
+    {
+      "parameters": {
+        "content": "## Neue Tabelle automatisch anlegen\n\n**Worum geht es?**\nPer Klick entsteht ein neues Google Sheet mit fertigen Spaltenüberschriften – direkt im richtigen Drive-Ordner.\n\n**Ablauf**\nStart → Tabelle erstellen → in Ordner verschieben → Spaltennamen festlegen → Überschriften eintragen\n\n**Das lernt man hier**\n- Dateien in Google Sheets und Google Drive erstellen und verschieben\n- Auf Daten aus früheren Nodes zugreifen\n- Workflows robuster machen (automatisch erneut versuchen)\n\n**Typische Stolpersteine**\n- Kein Trigger → Workflow lässt sich nicht als Ganzes starten\n- Google braucht nach dem Erstellen manchmal ein paar Sekunden → „Retry On Fail“ versucht es automatisch erneut\n- Verweise mit `.first()` sind stabiler als mit `.item`\n- Gleiche Dateinamen → Datum und Uhrzeit im Titel\n\n⚠️ Nach dem Import im Node „Move file“ den **eigenen** Zielordner auswählen.\n\n**Testen**\n„Execute workflow“ klicken (bei mehreren Triggern „When clicking ‘Execute workflow’“ wählen). Danach im Drive-Ordner nachsehen.",
+        "height": 704,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        5024
+      ],
+      "typeVersion": 1,
+      "id": "83dcada3-071e-4ef4-9630-a840ff81bb9a",
+      "name": "Erklärung 5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "b4d8437b-97e0-4f2b-b45f-17b64137e886",
+      "name": "When clicking ‘Execute workflow’",
+      "position": [
+        992,
+        5088
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ① When clicking ‘Execute workflow’\n*Im Node-Menü: Trigger manually*\n\n**Aufgabe:** Startet den Workflow per Klick auf „Execute workflow“.\n\n**Einstellungen:** keine.\n\n💡 Später austauschbar, z. B. gegen einen Zeitplan (Schedule Trigger) oder ein Formular.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "721b7066-37ab-4535-a75a-fd3c06edc428",
+      "name": "Notiz 5.1"
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "title": "=Felix Kurs KW46 - Vertriebs-Tracking {{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "title": "Vertriebs-Tracking"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "0e748867-ac47-4dbb-bc73-548da3a8e2ac",
+      "name": "Create spreadsheet",
+      "position": [
+        1360,
+        5088
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ② Create spreadsheet\n*Im Node-Menü: Google Sheets → Create spreadsheet*\n\n**Aufgabe:** Erstellt eine neue, leere Google-Tabelle.\n\n**Einstellungen**\n- **Resource:** Document\n- **Operation:** Create\n- **Title:** `Opportunities {{ $now.toFormat('yyyy-MM-dd HH:mm') }}` → Datum macht den Namen eindeutig\n- **Sheets:** ein Tabellenblatt „Opportunities“\n\n**Ergebnis:** `spreadsheetId` = Ausweisnummer der neuen Datei.\n\n💡 Neue Dateien landen immer in „Meine Ablage“ – darum der nächste Schritt.",
+        "height": 608,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "274499cf-3a0e-47e5-9814-d54812196a0a",
+      "name": "Notiz 5.2"
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Create spreadsheet').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1EnCSDbJDbXoHRNlk4U1HvG-1p3L00QXO",
+          "mode": "list",
+          "cachedResultName": "02. Opportunities"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "id": "296192d3-d7da-4ba1-9c41-98a06cb21ec5",
+      "name": "Move file",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        1712,
+        5088
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "6Y0DS0xxGEvaAJmD",
+          "name": "Google Drive Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ③ Move file\n*Im Node-Menü: Google Drive → Move file*\n\n**Aufgabe:** Legt die neue Tabelle in den richtigen Ordner.\n\n**Einstellungen**\n- **Resource:** File · **Operation:** Move\n- **File (By ID):** `{{ $('Create spreadsheet').first().json.spreadsheetId }}`\n- **Parent Drive:** My Drive\n- **Parent Folder:** Zielordner auswählen\n- Reiter **Settings → Retry On Fail:** an (3 Versuche, 3 Sek. Pause)\n\n💡 Retry fängt den Fall ab, dass Google die neue Datei noch nicht „kennt“.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1616,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "871a4a3b-2ab4-4b5b-b378-71f01e91d368",
+      "name": "Notiz 5.3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Passende Spalten für alle Vertriebs-Tracking-Beispiele dieses Templates.\nreturn [{json: {\"Angebots ID\": \"\", \"Kunde\": \"\", \"Bearbeiter\": \"\", \"Erstgespräch\": \"\", \"Angebot erstellt\": \"\", \"Reviewer\": \"\", \"Review fertig\": \"\", \"Angebot versendet\": \"\", \"Kommentar\": \"\"}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "c2cb794a-381c-41ee-a35d-2908b3557f1a",
+      "name": "Code in JavaScript1",
+      "position": [
+        2080,
+        5088
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ④ Code in JavaScript1\n*Im Node-Menü: Code → Code in JavaScript*\n\n**Aufgabe:** Gibt einen Datensatz mit allen Spaltennamen aus – jeweils mit leerem Wert. Der nächste Node macht daraus die Überschriften.\n\n**Einstellungen**\n- **Mode:** Run Once for All Items\n- **Language:** JavaScript\n\n💡 Wichtig ist nur der Name vor dem Doppelpunkt, z. B. `\"Kunde\": \"\"`. Neue Spalte = neue Zeile im Code.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1968,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "75bcf646-893a-45f1-8eb8-1dbf0b765070",
+      "name": "Notiz 5.4"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Create spreadsheet').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Create spreadsheet').first().json.sheets[0].properties.title }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Angebots ID",
+              "displayName": "Angebots ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kunde",
+              "displayName": "Kunde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Bearbeiter",
+              "displayName": "Bearbeiter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Erstgespräch",
+              "displayName": "Erstgespräch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Angebot erstellt",
+              "displayName": "Angebot erstellt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reviewer",
+              "displayName": "Reviewer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Review fertig",
+              "displayName": "Review fertig",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Angebot versendet",
+              "displayName": "Angebot versendet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kommentar",
+              "displayName": "Kommentar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "id": "ccd667ad-70f5-4655-b145-d62163f4f34a",
+      "name": "Append row in sheet",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        2432,
+        5088
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### ⑤ Append row in sheet\n*Im Node-Menü: Google Sheets → Append row in sheet*\n\n**Aufgabe:** Schreibt die Spaltennamen als Überschriften in die neue Tabelle.\n\n**Einstellungen**\n- **Document (By ID):** `{{ $('Create spreadsheet').first().json.spreadsheetId }}`\n- **Sheet (By Name):** `{{ $('Create spreadsheet').first().json.sheets[0].properties.title }}`\n- **Mapping Column Mode:** Map Automatically\n- **Settings → Retry On Fail:** an\n\n💡 n8n warnt, dass keine Spalten gefunden wurden. Das ist normal: Das Blatt ist noch leer. Beim Ausführen legt n8n die Überschriften automatisch an.",
+        "height": 576,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2336,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "4d10d946-bac4-4518-98c3-047d22a4856f",
+      "name": "Notiz 5.5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "Delete rows or columns from sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Create spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create spreadsheet": {
+      "main": [
+        [
+          {
+            "node": "Move file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move file": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "05ad605b-888e-4108-a7cb-241ec92d3247",
+  "meta": {
+    "instanceId": "1470c2f1121770ad4bfadc3e4278ebca88bb4adda024d67f39ea12da465488e6"
+  },
+  "nodeGroups": [],
+  "id": "CYXKj2fEbuia8VYL",
+  "tags": []
+}

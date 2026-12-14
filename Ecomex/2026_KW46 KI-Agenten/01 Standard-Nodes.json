@@ -1,0 +1,523 @@
+{
+  "name": "01 Standard-Nodes",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Kern-Elemente",
+        "height": 480,
+        "width": 416,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        464,
+        288
+      ],
+      "typeVersion": 1,
+      "id": "73b71bbc-0d23-46c4-9d52-414d72580f7f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        144,
+        608
+      ],
+      "id": "cdb52f2f-0aee-4f19-bb8c-8437882ff769",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger",
+        "height": 224,
+        "width": 320,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        544
+      ],
+      "typeVersion": 1,
+      "id": "37c9d3ab-b27d-4670-a16b-a06e90cdf1db",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { \"name\": \"Lena\", \"abteilung\": \"Product\", \"projekte\": 4,\n    \"unternehmenseintritt\": \"2022-03-01\", \"aufgaben\": [\"Roadmap Q3 finalisieren\", \"User Research planen\"] },\n  { \"name\": \"Markus\", \"abteilung\": \"Sales\", \"verkäufe\": 210,\n    \"unternehmenseintritt\": \"2021-07-15\", \"aufgaben\": [\"Pitch für Neukunden\", \"CRM bereinigen\"] },\n  { \"name\": \"Sophie\", \"abteilung\": \"Engineering\", \"projekte\": 3,\n    \"unternehmenseintritt\": \"2023-09-10\", \"aufgaben\": [\"API-Migration\", \"Code Review automatisieren\"] },\n  { \"name\": \"Jonas\", \"abteilung\": \"Marketing\", \"verkäufe\": 80,\n    \"unternehmenseintritt\": \"2020-11-01\", \"aufgaben\": [\"Newsletter Q2\", \"Social Media Kalender\"] },\n  { \"name\": \"Priya\", \"abteilung\": \"HR\", \"projekte\": 2,\n    \"unternehmenseintritt\": \"2024-01-20\", \"aufgaben\": [\"Onboarding-Prozess überarbeiten\", \"Benefit-Survey erstellen\"] },\n  { \"name\": \"Tom\", \"abteilung\": \"Engineering\", \"projekte\": 5,\n    \"unternehmenseintritt\": \"2019-06-30\", \"aufgaben\": [\"Datenbankoptimierung\", \"Security Audit vorbereiten\"] }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        352
+      ],
+      "id": "cfa93104-db2e-4113-867e-113765e8852e",
+      "name": "Personaldatenbank / Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "content": "## Datenverarbeitung",
+        "height": 528,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        80
+      ],
+      "typeVersion": 1,
+      "id": "2fc43c34-50bf-44b7-be1f-a3f04ba388e5",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "verkäufe"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        160
+      ],
+      "id": "37bd4494-5879-49d8-bae2-2dc5fda4dd95",
+      "name": "Summarize / Summe aller Verkäufe"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "aufgaben"
+            }
+          ]
+        },
+        "options": {
+          "mergeLists": true
+        }
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        368
+      ],
+      "id": "2b525ad0-f943-44ff-b81a-7661ab17eadd",
+      "name": "Aggregate / Aufgaben zusammenführen"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "aufgaben",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        160
+      ],
+      "id": "c96d9e2b-2b2e-44bc-986f-cb3d2bbaa4cd",
+      "name": "Jede Aufgabe einzeln / Split Out"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        368
+      ],
+      "id": "e14286ca-b14d-45f3-834a-4187e796b0b9",
+      "name": "Die ersten drei Mitarbeiter / Limit"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0af87167-c8cd-4f02-b6ad-40ef9a1a3e1f",
+              "leftValue": "={{ $json.unternehmenseintritt }}",
+              "rightValue": "2023-01-01T00:00:00",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        160
+      ],
+      "id": "63b1673a-7c39-467b-be44-6f888555de1d",
+      "name": "Vor 2023 angefangen / Filter"
+    },
+    {
+      "parameters": {
+        "content": "## Bedingungen",
+        "height": 560,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        640
+      ],
+      "typeVersion": 1,
+      "id": "0c176a2a-ffc3-42bd-9cd8-aee1ac8ec93c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "82f23c56-19ae-454e-bd1e-14ec8911bd13",
+              "leftValue": "={{ $json.abteilung }}",
+              "rightValue": "Sales",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        704
+      ],
+      "id": "2e2e6260-2ec4-446e-941b-629076ff6b33",
+      "name": "Sales Mitarbeiter? / If"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "37915aee-2bdd-470c-9ce6-7cf3f4efd9b5",
+                    "leftValue": "={{ $json.abteilung }}",
+                    "rightValue": "Product",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Product"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5ffa4b15-d068-4033-940c-09a0a18968dc",
+                    "leftValue": "={{ $json.abteilung }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9280ac72-1a0c-47dd-98cb-aee1f96f9798",
+                    "leftValue": "={{ $json.abteilung }}",
+                    "rightValue": "Engineering",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Engineering"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        848
+      ],
+      "id": "1971fb4d-2a22-4472-8cdb-b298717292ef",
+      "name": "nach Abteilung / Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2f82c123-a8d6-4af9-98e9-753d03ed1830",
+              "leftValue": "={{ $json.BookValue }}",
+              "rightValue": "={{ 30 }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        1056
+      ],
+      "id": "09d783f6-3264-4dc5-a5db-17ceaeb0a325",
+      "name": "BookValue IBM / If"
+    },
+    {
+      "parameters": {
+        "url": "https://www.alphavantage.co/query?function=OVERVIEW&symbol=IBM&apikey=demo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        528
+      ],
+      "id": "a8b1f5e1-820c-4917-b94b-04d35de91865",
+      "name": "IBM Börsenkurs / HTTP Request"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        704
+      ],
+      "id": "5eeda9cb-d285-4ff3-bca1-4f8698503d46",
+      "name": "Wait",
+      "webhookId": "ac994505-950f-4b38-a549-ddd775b03551"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1616,
+        704
+      ],
+      "id": "9f637d45-0bc0-4976-86e3-9b3162c8b2ff",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "abteilung",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        368
+      ],
+      "id": "90da1059-75b0-4f44-b872-79846591cc12",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "content": "## Standard Nodes",
+        "height": 1248,
+        "width": 2064,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        448,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "70ef71ba-cd16-4060-ae24-c9e966adc593",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger ",
+        "height": 1248,
+        "width": 384,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "aea164d2-2640-4019-aa80-5be262c27c31",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## n8n Datenverarbeitung - Node-Übersicht\n\n| Node | Wofür ist er gut? | Beispiel aus der Mitarbeiter-DB |\n|------|-------------------|---------------------------------|\n| **Summarize** | Berechnet Summen, Durchschnitte oder Anzahlen über alle Items | Summe aller Verkäufe: Alice (150) + Charlie (80) = **230** |\n| **Split Out** | Teilt ein Array-Feld auf - jeder Eintrag wird ein eigenes Item | `aufgaben: [\"Task A\", \"Task B\"]` → zwei separate Items |\n| **Filter** | Lässt nur Items durch, die eine Bedingung erfüllen | Nur Mitarbeiter behalten, die **vor 2023** eingetreten sind |\n| **Aggregate** | Führt einzelne Items wieder zusammen - Gegenteil von Split Out | Alle Aufgaben aller Mitarbeiter in **einer** Liste sammeln |\n| **Limit** | Begrenzt die Anzahl der weitergegebenen Items | Nur die **ersten drei** Mitarbeiter weitergeben |\n| **Remove Duplicates** | Entfernt doppelte Einträge anhand eines Feldes | Doppelte Abteilungsnamen wie **\"Engineering\"** herausfiltern |\n\n---\n\n> **Tipp:** Split Out und Aggregate sind oft ein Paar -\n> erst aufteilen, verarbeiten, dann wieder zusammenführen.",
+        "height": 528,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1824,
+        80
+      ],
+      "typeVersion": 1,
+      "id": "66a1f4ee-08a4-40f6-9c1a-0eeed4637bef",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## n8n Bedingungen - Node-Übersicht\n\n| Node | Wofür ist er gut? | Beispiel aus der Mitarbeiter-DB |\n|------|-------------------|---------------------------------|\n| **If** | Teilt den Workflow in zwei Pfade - `true` oder `false` | Ist der Mitarbeiter in **Sales**? → true/false |\n| **Switch** | Wie If, aber mit mehreren Pfaden gleichzeitig | Mitarbeiter nach Abteilung aufteilen: **Sales / Product / Engineering** |\n| **Wait** | Pausiert den Workflow für eine definierte Zeit | Kurz warten, bevor die nächste Anfrage an eine API geht |\n| **Merge** | Führt zwei getrennte Workflow-Pfade wieder zusammen | Sales- und Engineering-Pfad am Ende wieder **zusammenführen** |\n\n---\n\n> **Tipp:** If und Switch arbeiten oft zusammen mit Merge -\n> erst aufteilen, unterschiedlich verarbeiten, dann wieder zusammenführen.",
+        "height": 560,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1824,
+        640
+      ],
+      "typeVersion": 1,
+      "id": "2d950b3c-de4b-465d-9a7a-31c43807a4be",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## n8n Kern-Elemente - Node-Übersicht\n\n| Node | Wofür ist er gut? | Beispiel aus der Mitarbeiter-DB |\n|------|-------------------|---------------------------------|\n| **Code (JavaScript)** | Führt eigenen JavaScript-Code aus - für Logik die kein Standard-Node abdeckt | Mitarbeiterdaten als Array direkt im Workflow definieren und zurückgeben |\n| **HTTP Request** | Ruft externe APIs auf und verarbeitet die Antwort | Börsenkurs von IBM per GET-Request von einer Finanz-API abrufen |\n\n---\n\n> **Tipp:** Der Code-Node ist der Einstiegspunkt wenn Standard-Nodes\n> nicht ausreichen - hier kann beliebige Logik in JavaScript umgesetzt werden.",
+        "height": 400,
+        "width": 416,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        464,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "b8cd001c-06c5-4255-ba56-9478004cc968",
+      "name": "Sticky Note11"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Personaldatenbank / Code in JavaScript": {
+      "main": [
+        []
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "IBM Börsenkurs / HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IBM Börsenkurs / HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "BookValue IBM / If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8e4d9d72-a4bc-48bb-a34b-0a0f6af31b10",
+  "meta": {
+    "instanceId": "1470c2f1121770ad4bfadc3e4278ebca88bb4adda024d67f39ea12da465488e6"
+  },
+  "nodeGroups": [],
+  "id": "FrAb8HSIetFQbLzT",
+  "tags": []
+}

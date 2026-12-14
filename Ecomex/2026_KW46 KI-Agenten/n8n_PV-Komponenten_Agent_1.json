@@ -1,0 +1,1041 @@
+{
+ "name": "PV-Komponenten Hersteller-Agent",
+ "nodes": [
+  {
+   "parameters": {},
+   "name": "Start (manuell)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "operation": "search",
+    "searchMethod": "query",
+    "queryString": "=name = 'PV-Komponenten' and mimeType = 'application/vnd.google-apps.spreadsheet' and '{{ $json.folderId }}' in parents and trashed = false",
+    "returnAll": false,
+    "limit": 1,
+    "filter": {},
+    "options": {}
+   },
+   "name": "Suche PV-Komponenten",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    1100,
+    300
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict"
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Existiert?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1320,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "spreadsheet",
+    "operation": "create",
+    "title": "PV-Komponenten",
+    "sheetsUi": {
+     "sheetValues": [
+      {
+       "propertiesUi": {
+        "title": "PV-Module"
+       }
+      },
+      {
+       "propertiesUi": {
+        "title": "Wechselrichter"
+       }
+      },
+      {
+       "propertiesUi": {
+        "title": "Speicher"
+       }
+      },
+      {
+       "propertiesUi": {
+        "title": "Wärmepumpen"
+       }
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Datei anlegen",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    1540,
+    420
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const j = $input.first().json;\nconst docId = j.id || j.spreadsheetId;\n// === KONFIGURATION (hier anpassen) ===\nconst cfg = { maxHersteller: 50, maxPruefenProLauf: 5, maxNeuProLauf: 5, maxProdukteProHersteller: 2 };\nconst gruppen = [\n { gruppe:'PV-Module',     sheet:'PV-Module',     kenn:['Nennleistung (Wp)','Modulwirkungsgrad (%)','Zelltechnologie','Abmessungen (mm)','Produktgarantie (Jahre)'] },\n { gruppe:'Wechselrichter',sheet:'Wechselrichter',kenn:['Nennleistung AC (kW)','Max. Wirkungsgrad (%)','Anzahl MPP-Tracker','Phasen','Schutzart (IP)'] },\n { gruppe:'Speicher',      sheet:'Speicher',      kenn:['Nutzbare Kapazität (kWh)','Zellchemie','Max. Lade-/Entladeleistung (kW)','Zyklenfestigkeit','Garantie (Jahre)'] },\n { gruppe:'Wärmepumpen',   sheet:'Wärmepumpen',   kenn:['Heizleistung (kW)','SCOP / JAZ','Kältemittel','Schallleistung (dB(A))','Bauart'] }\n];\nreturn gruppen.map(g => ({ json: { ...g, ...cfg, docId } }));"
+   },
+   "name": "Gruppen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1780,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "batchSize": 1,
+    "options": {}
+   },
+   "name": "Loop Gruppen",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    2420,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "sheet",
+    "operation": "read",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.docId }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $json.sheet }}"
+    },
+    "options": {}
+   },
+   "name": "Tabellenblatt lesen",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2640,
+    400
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const g = $('Loop Gruppen').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r.Firmenname);\nconst heute = new Date().toISOString().slice(0,10);\n// Hersteller aus vorhandenen Zeilen ableiten (nur Namen + Stand, spart Tokens)\nconst map = {};\nfor (const r of rows) { const k = r.Firmenname.trim(); (map[k] ||= { name:k, stand:r.Stand||'' }); }\nconst alle = Object.values(map);\n// Rotation: die am längsten nicht geprüften zuerst\nconst pruefen = alle.sort((a,b)=>String(a.stand).localeCompare(String(b.stand))).slice(0,g.maxPruefenProLauf).map(h=>h.name);\nconst platz = Math.max(0, g.maxHersteller - alle.length);\nconst neu = alle.length === 0 ? Math.min(g.maxNeuProLauf, g.maxHersteller) : Math.min(g.maxNeuProLauf, platz + 0);\nlet prompt = `Produktgruppe: ${g.gruppe}\\nKenngrößen (feste Reihenfolge, genau 5 Werte pro Produkt): ${g.kenn.join(' | ')}\\n`;\nif (pruefen.length) prompt += `PRÜFEN (existiert noch? Daten aktualisieren): ${pruefen.join('; ')}\\n`; else prompt += 'PRÜFEN: keine\\n';\nprompt += `NEU suchen: bis zu ${neu} weitere EU-Hersteller, die NICHT in dieser Liste stehen: ${alle.map(h=>h.name).join('; ') || 'leer'}\\n`;\nprompt += `Max. ${g.maxProdukteProHersteller} Produkte je Hersteller (repräsentative Serienprodukte).`;\nreturn [{ json: { ...g, heute, existing: rows, prompt } }];"
+   },
+   "name": "Prompt bauen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.prompt }}",
+    "hasOutputParser": true,
+    "options": {
+     "systemMessage": "Du recherchierst EU-Hersteller für eine Produktdatenbank. Nutze das Tool tavily_search sparsam (ein Aufruf je Hersteller, kurze Suchanfrage, bevorzugt Herstellerwebsite). Nur belegte Angaben; Unbekanntes = \"\" (nie raten, keine erfundenen E-Mail-Adressen, nur Firmenkontakt). Nur Hersteller mit Sitz in der EU. status: \"aktiv\" (geprüft, existiert), \"eingestellt\" (nicht mehr existent/Insolvenz/Marke aufgegeben) oder \"neu\". Bei eingestellt nur firmenname+status. k = genau 5 Strings in der vorgegebenen Reihenfolge. Antwort ausschließlich im vorgegebenen JSON-Schema, deutsch, knapp.",
+     "maxIterations": 12
+    }
+   },
+   "name": "Recherche-Agent",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 1.7,
+   "position": [
+    3080,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "modelName": "models/gemini-2.5-flash",
+    "options": {
+     "temperature": 0,
+     "maxOutputTokens": 6000
+    }
+   },
+   "name": "Gemini 2.5 Flash",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+   "typeVersion": 1,
+   "position": [
+    3020,
+    620
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "",
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Websuche. Gibt max. 3 kurze Treffer zurück. Nutze eine präzise Suchanfrage, z.B. 'Firmenname Impressum Kontakt' oder 'Firmenname Datenblatt Produkt'.",
+    "method": "POST",
+    "url": "https://api.tavily.com/search",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBearerAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"query\":\"{query}\",\"max_results\":3,\"search_depth\":\"basic\",\"include_answer\":false,\"include_raw_content\":false}",
+    "placeholderDefinitions": {
+     "values": [
+      {
+       "name": "query",
+       "description": "Suchanfrage",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "name": "tavily_search",
+   "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+   "typeVersion": 1.1,
+   "position": [
+    3140,
+    620
+   ],
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "",
+     "name": "Tavily API Key"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "schemaType": "manual",
+    "inputSchema": "{\"type\": \"object\", \"properties\": {\"hersteller\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"firmenname\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\", \"enum\": [\"aktiv\", \"eingestellt\", \"neu\"]}, \"adresse\": {\"type\": \"string\"}, \"email\": {\"type\": \"string\"}, \"website\": {\"type\": \"string\"}, \"produktspektrum\": {\"type\": \"string\"}, \"produkte\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"k\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"minItems\": 5, \"maxItems\": 5}}, \"required\": [\"name\", \"k\"]}}}, \"required\": [\"firmenname\", \"status\"]}}}, \"required\": [\"hersteller\"]}"
+   },
+   "name": "Strukturiertes JSON",
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.2,
+   "position": [
+    3260,
+    620
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const p = $('Prompt bauen').first().json;\nlet out = $input.first().json.output;\nif (typeof out === 'string') { try { out = JSON.parse(out); } catch(e) { out = { hersteller: [] }; } }\nconst liste = (out && out.hersteller) || [];\nconst norm = s => String(s||'').trim().toLowerCase();\nconst head = ['Firmenname','Adresse','Email','Website','Produktspektrum','Produkt', ...p.kenn, 'Stand'];\nconst rows = [...p.existing];\nconst loesche = new Set(), ersetze = {};\nfor (const h of liste) {\n  const k = norm(h.firmenname); if (!k) continue;\n  if (h.status === 'eingestellt') { loesche.add(k); continue; }\n  ersetze[k] = (h.produkte || []).slice(0, p.maxProdukteProHersteller).map(pr => {\n    const r = { Firmenname:h.firmenname, Adresse:h.adresse||'', Email:h.email||'', Website:h.website||'', Produktspektrum:h.produktspektrum||'', Produkt:pr.name||'' };\n    p.kenn.forEach((n,i)=> r[n] = (pr.k && pr.k[i]) || '');\n    r.Stand = p.heute; return r;\n  });\n}\nlet final = rows.filter(r => !loesche.has(norm(r.Firmenname)) && !(norm(r.Firmenname) in ersetze));\nfor (const k in ersetze) final.push(...ersetze[k]);\n// Hersteller-Limit\nconst namen = [...new Set(final.map(r=>norm(r.Firmenname)))].slice(0, p.maxHersteller);\nfinal = final.filter(r => namen.includes(norm(r.Firmenname)));\n// Spaltenreihenfolge erzwingen\nfinal = final.map(r => Object.fromEntries(head.map(h => [h, r[h] ?? ''])));\nreturn [{ json: { gruppe:p.gruppe, docId:p.docId, sheet:p.sheet, head, rows: final } }];"
+   },
+   "name": "Merge Ergebnis",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3420,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "sheet",
+    "operation": "clear",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.docId }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $json.sheet }}"
+    },
+    "clear": "wholeSheet"
+   },
+   "name": "Blatt leeren",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    3640,
+    400
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const m = $('Merge Ergebnis').first().json;\nif (!m.rows.length) return [{ json: { Hinweis: 'leer' } }];\nreturn m.rows.map(r => ({ json: r }));"
+   },
+   "name": "Zeilen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3860,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "sheet",
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Merge Ergebnis').first().json.docId }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Merge Ergebnis').first().json.sheet }}"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": null,
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {}
+   },
+   "name": "Zeilen schreiben",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    4080,
+    400
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $('Merge Ergebnis').first().json }];"
+   },
+   "name": "Gruppe fertig",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4300,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const gruppen = $input.all().map(i => i.json);\nconst data = { erstellt: new Date().toISOString(), tabelle: 'PV-Komponenten', produktgruppen: {} };\nfor (const g of gruppen) data.produktgruppen[g.gruppe] = g.rows;\nconst esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nlet html = '<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>PV-Komponenten</title><style>body{font-family:sans-serif;margin:1.5rem}table{border-collapse:collapse;margin-bottom:2rem;font-size:.85rem}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#eee}</style></head><body><h1>PV-Komponenten – EU-Hersteller</h1><p>Stand: ' + esc(data.erstellt.slice(0,10)) + '</p>';\nfor (const g of gruppen) {\n  html += '<h2>' + esc(g.gruppe) + '</h2><table><thead><tr>' + g.head.map(h => '<th>'+esc(h)+'</th>').join('') + '</tr></thead><tbody>';\n  for (const r of g.rows) html += '<tr>' + g.head.map(h => '<td>'+esc(r[h])+'</td>').join('') + '</tr>';\n  html += '</tbody></table>';\n}\nhtml += '</body></html>';\nconst b1 = await this.helpers.prepareBinaryData(Buffer.from(JSON.stringify(data,null,2),'utf8'), 'pv-komponenten.json', 'application/json');\nconst b2 = await this.helpers.prepareBinaryData(Buffer.from(html,'utf8'), 'pv-komponenten.html', 'text/html');\nreturn [{ json:{}, binary:{ data:b1 } }, { json:{}, binary:{ data:b2 } }];"
+   },
+   "name": "JSON + HTML bauen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "operation": "search",
+    "searchMethod": "name",
+    "queryString": "PV-Produkte",
+    "returnAll": false,
+    "limit": 1,
+    "filter": {
+     "whatToSearch": "folders"
+    },
+    "options": {}
+   },
+   "name": "Ordner suchen",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    220,
+    300
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict"
+     },
+     "conditions": [
+      {
+       "id": "c2",
+       "leftValue": "={{ $json.id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Ordner vorhanden?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    440,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "folder",
+    "operation": "create",
+    "name": "PV-Produkte",
+    "driveId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "My Drive"
+    },
+    "folderId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "root"
+    },
+    "options": {}
+   },
+   "name": "Ordner anlegen",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    660,
+    420
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { folderId: $input.first().json.id } }];"
+   },
+   "name": "Ordner-ID",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "operation": "search",
+    "searchMethod": "query",
+    "queryString": "=(name = 'pv-komponenten.json' or name = 'pv-komponenten.html') and '{{ $('Ordner-ID').first().json.folderId }}' in parents and trashed = false",
+    "returnAll": true,
+    "filter": {},
+    "options": {}
+   },
+   "name": "Alte Dateien suchen",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    2860,
+    180
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict"
+     },
+     "conditions": [
+      {
+       "id": "c3",
+       "leftValue": "={{ $json.id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Alte Datei da?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3080,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "file",
+    "operation": "deleteFile",
+    "fileId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.id }}"
+    },
+    "options": {}
+   },
+   "name": "Alte Datei löschen",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    3300,
+    100
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const folderId = $('Ordner-ID').first().json.folderId;\nreturn $('JSON + HTML bauen').all().map(i => ({ json: { folderId }, binary: i.binary }));"
+   },
+   "name": "Dateien",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3520,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "file",
+    "operation": "upload",
+    "inputDataFieldName": "data",
+    "name": "={{ $binary.data.fileName }}",
+    "driveId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "My Drive"
+    },
+    "folderId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.folderId }}"
+    },
+    "options": {}
+   },
+   "name": "In Drive speichern",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    3740,
+    180
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "move",
+    "fileId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.spreadsheetId }}"
+    },
+    "driveId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "My Drive"
+    },
+    "folderId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Ordner-ID').first().json.folderId }}"
+    }
+   },
+   "name": "In Ordner verschieben",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    1760,
+    420
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "",
+     "name": "Google Drive account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "sheet",
+    "operation": "create",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.docId }}"
+    },
+    "title": "={{ $json.sheet }}",
+    "options": {}
+   },
+   "name": "Blätter sicherstellen",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2000,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "",
+     "name": "Google Sheets account"
+    }
+   },
+   "onError": "continueRegularOutput",
+   "notes": "Legt fehlende Tabellenblätter an; existiert ein Blatt schon, wird der Fehler ignoriert."
+  },
+  {
+   "parameters": {
+    "jsCode": "return $('Gruppen').all();"
+   },
+   "name": "Gruppen wiederherstellen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    300
+   ]
+  }
+ ],
+ "connections": {
+  "Start (manuell)": {
+   "main": [
+    [
+     {
+      "node": "Ordner suchen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Suche PV-Komponenten": {
+   "main": [
+    [
+     {
+      "node": "Existiert?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Existiert?": {
+   "main": [
+    [
+     {
+      "node": "Gruppen",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Datei anlegen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Datei anlegen": {
+   "main": [
+    [
+     {
+      "node": "In Ordner verschieben",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gruppen": {
+   "main": [
+    [
+     {
+      "node": "Blätter sicherstellen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Gruppen": {
+   "main": [
+    [
+     {
+      "node": "JSON + HTML bauen",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Tabellenblatt lesen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tabellenblatt lesen": {
+   "main": [
+    [
+     {
+      "node": "Prompt bauen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prompt bauen": {
+   "main": [
+    [
+     {
+      "node": "Recherche-Agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Recherche-Agent": {
+   "main": [
+    [
+     {
+      "node": "Merge Ergebnis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini 2.5 Flash": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Recherche-Agent",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "tavily_search": {
+   "ai_tool": [
+    [
+     {
+      "node": "Recherche-Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Strukturiertes JSON": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "Recherche-Agent",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Merge Ergebnis": {
+   "main": [
+    [
+     {
+      "node": "Blatt leeren",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Blatt leeren": {
+   "main": [
+    [
+     {
+      "node": "Zeilen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Zeilen": {
+   "main": [
+    [
+     {
+      "node": "Zeilen schreiben",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Zeilen schreiben": {
+   "main": [
+    [
+     {
+      "node": "Gruppe fertig",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gruppe fertig": {
+   "main": [
+    [
+     {
+      "node": "Loop Gruppen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON + HTML bauen": {
+   "main": [
+    [
+     {
+      "node": "Alte Dateien suchen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ordner suchen": {
+   "main": [
+    [
+     {
+      "node": "Ordner vorhanden?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ordner vorhanden?": {
+   "main": [
+    [
+     {
+      "node": "Ordner-ID",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ordner anlegen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ordner anlegen": {
+   "main": [
+    [
+     {
+      "node": "Ordner-ID",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ordner-ID": {
+   "main": [
+    [
+     {
+      "node": "Suche PV-Komponenten",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alte Dateien suchen": {
+   "main": [
+    [
+     {
+      "node": "Alte Datei da?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alte Datei da?": {
+   "main": [
+    [
+     {
+      "node": "Alte Datei löschen",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Dateien",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alte Datei löschen": {
+   "main": [
+    [
+     {
+      "node": "Dateien",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dateien": {
+   "main": [
+    [
+     {
+      "node": "In Drive speichern",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "In Ordner verschieben": {
+   "main": [
+    [
+     {
+      "node": "Gruppen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Blätter sicherstellen": {
+   "main": [
+    [
+     {
+      "node": "Gruppen wiederherstellen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gruppen wiederherstellen": {
+   "main": [
+    [
+     {
+      "node": "Loop Gruppen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

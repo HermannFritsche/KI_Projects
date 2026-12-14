@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatchLife – Erweiterter Prototyp</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+
+/* ═══════════════════════════
+   DESIGN TOKENS  (2 Farben)
+   Primär: #7C3AED  Erfolg: #22C55E
+   ═══════════════════════════ */
+:root{
+  --bg:       #0F172A;
+  --surface:  #1E293B;
+  --surface2: #263348;
+  --border:   #334155;
+  --border-hi:#475569;
+  --txt-1:    #F8FAFC;
+  --txt-2:    #CBD5E1;
+  --txt-3:    #94A3B8;
+  --txt-4:    #64748B;
+  --accent:   #7C3AED;
+  --accent-hi:#9333EA;
+  --accent-bg:rgba(124,58,237,.14);
+  --success:  #22C55E;
+  --success-bg:rgba(34,197,94,.12);
+  --radius:   14px;
+}
+
+body{font-family:'Inter',sans-serif;background:var(--bg);min-height:100vh;
+     display:flex;flex-direction:column;align-items:center;padding:24px 12px;}
+
+/* ── Top bar ── */
+.topbar{width:100%;max-width:1180px;display:flex;align-items:center;
+        justify-content:space-between;margin-bottom:20px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:38px;height:38px;background:linear-gradient(135deg,#7C3AED,#A855F7);
+           border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo h1{font-size:1.3rem;font-weight:800;color:var(--txt-1);}
+.proto-badge{background:var(--surface);color:var(--txt-3);border:1px solid var(--border);
+             border-radius:8px;padding:4px 12px;font-size:.74rem;font-weight:600;}
+.view-toggle{display:flex;background:var(--surface);border:1px solid var(--border);
+             border-radius:11px;padding:3px;gap:3px;}
+.vtbtn{padding:7px 18px;border-radius:8px;border:none;cursor:pointer;
+       font-size:.8rem;font-weight:600;transition:all .2s;color:var(--txt-3);background:transparent;}
+.vtbtn.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(124,58,237,.4);}
+
+/* ── Area tabs ── */
+.area-tabs{width:100%;max-width:1180px;display:flex;gap:8px;margin-bottom:16px;}
+.atab{flex:1;padding:12px 10px;border-radius:12px;border:1.5px solid var(--border);
+      background:var(--surface);cursor:pointer;text-align:center;transition:all .2s;
+      color:var(--txt-3);}
+.atab .tab-icon{font-size:1.5rem;display:block;margin-bottom:4px;}
+.atab .tab-label{font-size:.78rem;font-weight:700;display:block;}
+.atab .tab-sub{font-size:.65rem;display:block;margin-top:1px;opacity:.7;}
+.atab.active{border-color:var(--accent);background:var(--accent-bg);color:var(--txt-1);}
+.atab:not(.active):hover{border-color:var(--border-hi);color:var(--txt-2);}
+
+/* ── Shared layout ── */
+.frames-wrap{width:100%;max-width:1180px;}
+.area-panel{display:none;}
+.area-panel.show{display:block;}
+
+/* ── Desktop shared ── */
+.d-wrap{display:flex;gap:16px;}
+.d-sidebar{width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;}
+.d-main{flex:1;display:flex;flex-direction:column;gap:14px;}
+
+.sidebar-card{background:var(--surface);border:1px solid var(--border);
+              border-radius:var(--radius);padding:16px;}
+.sc-title{font-size:.68rem;font-weight:700;color:var(--txt-4);
+          text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;}
+.budget-num{font-size:1.8rem;font-weight:900;color:var(--accent-hi);line-height:1;}
+.budget-hint{font-size:.7rem;color:var(--txt-4);margin-top:3px;}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;margin-top:8px;}
+
+.filter-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;
+            border-bottom:1px solid rgba(255,255,255,.04);}
+.filter-row:last-child{border-bottom:none;}
+.filter-chk{display:flex;align-items:center;gap:8px;cursor:pointer;}
+.chk{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border-hi);
+     display:flex;align-items:center;justify-content:center;font-size:9px;
+     color:#fff;cursor:pointer;flex-shrink:0;transition:all .15s;}
+.chk.on{border-color:var(--accent);background:var(--accent);}
+.fl{font-size:.77rem;color:var(--txt-2);font-weight:500;}
+.fc{font-size:.68rem;color:var(--txt-4);background:var(--surface2);
+    padding:1px 7px;border-radius:4px;font-weight:600;}
+.toggle-sw{width:36px;height:20px;background:var(--surface2);border:1px solid var(--border);
+           border-radius:10px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.toggle-sw.on{background:var(--accent);border-color:var(--accent);}
+.toggle-sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;
+                  background:#fff;border-radius:50%;transition:left .2s;
+                  box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.toggle-sw.on::after{left:18px;}
+
+.d-header-row{display:flex;align-items:center;justify-content:space-between;}
+.d-section-title{font-size:.95rem;font-weight:700;color:var(--txt-1);}
+.count-pill{background:var(--accent-bg);color:var(--accent-hi);border:1px solid rgba(124,58,237,.25);
+            border-radius:8px;padding:4px 12px;font-size:.75rem;font-weight:700;}
+
+/* ── Cards ── */
+.card-grid{display:grid;gap:12px;}
+.g3{grid-template-columns:repeat(3,1fr);}
+
+.p-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+        overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;}
+.p-card:hover{transform:translateY(-2px);border-color:var(--border-hi);}
+
+.card-img{height:110px;display:flex;align-items:center;justify-content:center;
+          font-size:2.8rem;position:relative;background:var(--surface2);}
+/* subtle per-area tint on the card image — same hue family, low saturation */
+.img-essen  {background:linear-gradient(135deg,#1C1917,#292524);}
+.img-freizeit{background:linear-gradient(135deg,#1E1B2E,#231C3A);}
+.img-kleidung{background:linear-gradient(135deg,#1C1A25,#211D2F);}
+
+.card-badge{position:absolute;top:8px;right:8px;border-radius:10px;padding:3px 10px;
+            font-size:.65rem;font-weight:700;color:#fff;
+            background:var(--accent);box-shadow:0 1px 6px rgba(124,58,237,.5);}
+.card-body{padding:13px;}
+.card-match{font-size:.67rem;font-weight:700;margin-bottom:4px;color:var(--accent-hi);}
+.card-name{font-size:.87rem;font-weight:700;color:var(--txt-1);}
+.card-sub{font-size:.72rem;color:var(--txt-3);margin-top:3px;font-weight:500;}
+.card-price{font-size:.95rem;font-weight:800;margin-top:8px;color:var(--txt-1);}
+.card-ok{font-size:.67rem;font-weight:600;margin-top:2px;color:var(--success);}
+.card-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.ctag{padding:2px 8px;border-radius:5px;font-size:.65rem;font-weight:600;
+      background:var(--surface2);color:var(--txt-2);border:1px solid var(--border);}
+.card-btn{display:block;width:100%;margin-top:10px;padding:8px;border-radius:8px;border:none;
+          font-size:.74rem;font-weight:700;cursor:pointer;color:#fff;
+          background:var(--accent);transition:background .15s;}
+.card-btn:hover{background:var(--accent-hi);}
+
+/* event date chip */
+.event-date{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:6px;
+            display:inline-block;margin-top:5px;
+            background:var(--accent-bg);color:var(--accent-hi);
+            border:1px solid rgba(124,58,237,.2);}
+.event-spots{font-size:.68rem;margin-top:4px;color:var(--success);}
+
+/* size chips */
+.size-row{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;}
+.szchip{padding:3px 9px;border-radius:5px;font-size:.68rem;font-weight:700;
+        border:1.5px solid var(--border);color:var(--txt-3);cursor:pointer;transition:all .15s;}
+.szchip:hover{border-color:var(--border-hi);color:var(--txt-2);}
+.szchip.sel{border-color:var(--accent);color:#fff;background:var(--accent-bg);}
+
+/* ── MOBILE ── */
+.mobile-view{display:none;justify-content:center;}
+.phone-frame{width:375px;background:var(--bg);border-radius:40px;
+             border:2px solid var(--border-hi);overflow:hidden;
+             box-shadow:0 24px 64px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);}
+.phone-notch{height:28px;background:#111;display:flex;align-items:center;justify-content:center;}
+.notch-pill{width:76px;height:7px;background:#2a2a2a;border-radius:4px;}
+.phone-screen{display:flex;flex-direction:column;min-height:700px;}
+
+/* mobile top */
+.m-top{padding:14px 18px 0;background:var(--surface);}
+.m-top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.m-logo-wrap{display:flex;align-items:center;gap:7px;}
+.m-logo-dot{width:28px;height:28px;border-radius:8px;background:var(--accent);
+             display:flex;align-items:center;justify-content:center;font-size:14px;}
+.m-logo-name{font-size:.95rem;font-weight:800;color:var(--txt-1);}
+.m-budget-pill{border-radius:18px;padding:5px 13px;font-size:.78rem;font-weight:700;
+               color:var(--accent-hi);background:var(--accent-bg);
+               border:1px solid rgba(124,58,237,.25);}
+
+/* mobile area tabs */
+.m-area-tabs{display:flex;gap:0;border-top:1px solid var(--border);}
+.m-atab{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;
+        padding:9px 4px;border-bottom:2px solid transparent;
+        cursor:pointer;font-size:.74rem;font-weight:700;color:var(--txt-4);
+        transition:all .18s;white-space:nowrap;}
+.m-atab.active{border-bottom-color:var(--accent);color:var(--txt-1);}
+
+/* mobile budget bar */
+.m-budget-bar{background:var(--surface);border-bottom:1px solid var(--border);
+              padding:10px 16px;display:flex;align-items:center;gap:10px;}
+.m-budget-label{font-size:.7rem;color:var(--txt-4);white-space:nowrap;font-weight:600;}
+.m-budget-val{font-size:.85rem;font-weight:800;white-space:nowrap;color:var(--accent-hi);}
+
+/* mobile filter chips */
+.m-filters{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;
+           background:var(--bg);}
+.m-filters::-webkit-scrollbar{display:none;}
+.m-fchip{flex-shrink:0;padding:5px 13px;border-radius:16px;
+         border:1.5px solid var(--border);background:var(--surface);
+         font-size:.72rem;font-weight:600;color:var(--txt-3);cursor:pointer;white-space:nowrap;}
+.m-fchip.active{border-color:var(--accent);background:var(--accent-bg);color:var(--txt-1);}
+
+/* mobile cards */
+.m-card-list{flex:1;padding:0 16px 12px;display:flex;flex-direction:column;
+             gap:9px;overflow-y:auto;background:var(--bg);}
+.m-panel{display:none;}
+.m-panel.show{display:flex;flex-direction:column;gap:9px;}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.mc-img{height:80px;display:flex;align-items:center;justify-content:center;
+        font-size:2.2rem;position:relative;}
+.mc-badge{position:absolute;top:7px;right:7px;border-radius:10px;padding:2px 9px;
+          font-size:.62rem;font-weight:700;color:#fff;background:var(--accent);}
+.mc-body{padding:11px;}
+.mc-match{font-size:.65rem;font-weight:700;margin-bottom:3px;color:var(--accent-hi);}
+.mc-name{font-size:.83rem;font-weight:700;color:var(--txt-1);}
+.mc-sub{font-size:.69rem;color:var(--txt-3);margin-top:2px;}
+.mc-price{font-size:.92rem;font-weight:800;margin-top:5px;color:var(--txt-1);}
+.mc-ok{font-size:.63rem;font-weight:600;margin-top:2px;color:var(--success);}
+.mc-tags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.mc-btn{display:block;width:100%;margin-top:8px;padding:7px;border-radius:8px;
+        border:none;font-size:.72rem;font-weight:700;cursor:pointer;
+        color:#fff;background:var(--accent);}
+
+/* mobile nav */
+.m-bottom-nav{background:var(--surface);border-top:1px solid var(--border);
+              padding:10px 0 8px;display:flex;justify-content:space-around;}
+.m-nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;}
+.m-nav-icon{font-size:1.2rem;}
+.m-nav-label{font-size:.6rem;color:var(--txt-4);font-weight:600;}
+.m-nav-item.active .m-nav-label{color:var(--accent-hi);}
+.phone-home{height:4px;background:var(--surface2);width:120px;margin:7px auto;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">💙</div>
+    <h1>MatchLife</h1>
+    <span class="proto-badge">Erweiterter Prototyp · 3 Lebensbereiche</span>
+  </div>
+  <div class="view-toggle">
+    <button class="vtbtn active" onclick="showView('desktop',this)">🖥 Desktop</button>
+    <button class="vtbtn" onclick="showView('mobile',this)">📱 Smartphone</button>
+  </div>
+</div>
+
+<!-- ── Area tabs (desktop) ── -->
+<div class="area-tabs" id="desktopAreaTabs">
+  <button class="atab active" onclick="switchArea('essen',this)">
+    <span class="tab-icon">🍽️</span>
+    <span class="tab-label">Essen &amp; Restaurants</span>
+    <span class="tab-sub">Lokal · Lieferung · Nachhaltig</span>
+  </button>
+  <button class="atab" onclick="switchArea('freizeit',this)">
+    <span class="tab-icon">🎭</span>
+    <span class="tab-label">Freizeitaktivitäten</span>
+    <span class="tab-sub">Events · Sport · Kultur</span>
+  </button>
+  <button class="atab" onclick="switchArea('kleidung',this)">
+    <span class="tab-icon">👗</span>
+    <span class="tab-label">Kleidung &amp; Mode</span>
+    <span class="tab-sub">Outfits · Nachhaltig · Stil</span>
+  </button>
+</div>
+
+<div class="frames-wrap">
+
+<!-- ════════════ ESSEN — DESKTOP ════════════ -->
+<div class="area-panel show" id="panel-essen-desktop">
+<div class="d-wrap">
+  <div class="d-sidebar">
+    <div class="sidebar-card">
+      <div class="sc-title">Dein Budget</div>
+      <div class="budget-num" id="essenBudget">35 €</div>
+      <div class="budget-hint">pro Mahlzeit / Bestellung</div>
+      <input type="range" min="5" max="80" value="35" step="1"
+             oninput="document.getElementById('essenBudget').textContent=this.value+' €'">
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Art</div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Vor Ort essen</span></label></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Lieferung</span></label></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Takeaway</span></label></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Küche</div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Deutsch</span></label><span class="fc">5</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Italienisch</span></label><span class="fc">4</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Asiatisch</span></label><span class="fc">7</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Vegetarisch</span></label><span class="fc">3</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Vegan</span></label><span class="fc">3</span></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Präferenzen</div>
+      <div class="filter-row"><span class="fl">Nachhaltig</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Jetzt geöffnet</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Unter 2 km</span><div class="toggle-sw" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+  <div class="d-main">
+    <div class="d-header-row">
+      <span class="d-section-title">Restaurants &amp; Lieferung in deiner Nähe</span>
+      <span class="count-pill">18 im Budget</span>
+    </div>
+    <div class="card-grid g3">
+      <div class="p-card">
+        <div class="card-img img-essen">🍝<span class="card-badge">95 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 95 % Match</div>
+          <div class="card-name">Trattoria da Marco</div>
+          <div class="card-sub">Italienisch · 1,2 km · ⭐ 4.8</div>
+          <div class="card-price">12–28 €</div>
+          <div class="card-ok">✓ Im Budget · jetzt geöffnet</div>
+          <div class="card-tags"><span class="ctag">Pasta</span><span class="ctag">Pizza</span><span class="ctag">Nachhaltig</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-essen">🌮<span class="card-badge">88 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 88 % Match</div>
+          <div class="card-name">Green Bowl</div>
+          <div class="card-sub">Vegane Küche · 0,8 km · ⭐ 4.6</div>
+          <div class="card-price">9–22 €</div>
+          <div class="card-ok">✓ Im Budget · Lieferung 20 min</div>
+          <div class="card-tags"><span class="ctag">Vegan</span><span class="ctag">Bowl</span><span class="ctag">Bio</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-essen">🍜<span class="card-badge">82 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 82 % Match</div>
+          <div class="card-name">Pho Saigon</div>
+          <div class="card-sub">Vietnamesisch · 1,8 km · ⭐ 4.5</div>
+          <div class="card-price">11–25 €</div>
+          <div class="card-ok">✓ Im Budget · jetzt geöffnet</div>
+          <div class="card-tags"><span class="ctag">Pho</span><span class="ctag">Ramen</span><span class="ctag">Vegan mögl.</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════ FREIZEIT — DESKTOP ════════════ -->
+<div class="area-panel" id="panel-freizeit-desktop">
+<div class="d-wrap">
+  <div class="d-sidebar">
+    <div class="sidebar-card">
+      <div class="sc-title">Dein Budget</div>
+      <div class="budget-num" id="freizeitBudget">40 €</div>
+      <div class="budget-hint">pro Person / Ticket</div>
+      <input type="range" min="0" max="150" value="40" step="5"
+             oninput="document.getElementById('freizeitBudget').textContent=this.value+' €'">
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Kategorie</div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Konzerte</span></label><span class="fc">4</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Museen &amp; Kultur</span></label><span class="fc">6</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Sport &amp; Fitness</span></label><span class="fc">5</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Comedy &amp; Shows</span></label><span class="fc">3</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Workshops</span></label><span class="fc">4</span></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Wann</div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Diese Woche</span></label></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Dieses Wochenende</span></label></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Nächster Monat</span></label></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Präferenzen</div>
+      <div class="filter-row"><span class="fl">Für Einzelpersonen</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Drinnen</span><div class="toggle-sw" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Noch Plätze frei</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+  <div class="d-main">
+    <div class="d-header-row">
+      <span class="d-section-title">Aktivitäten &amp; Events für dich</span>
+      <span class="count-pill">22 im Budget</span>
+    </div>
+    <div class="card-grid g3">
+      <div class="p-card">
+        <div class="card-img img-freizeit">🎵<span class="card-badge">93 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 93 % Match</div>
+          <div class="card-name">Jazzclub Abend</div>
+          <div class="card-sub">Live Musik · Stadtmitte</div>
+          <div class="event-date">📅 Fr. 22. Nov · 20:00</div>
+          <div class="card-price" style="margin-top:5px">18 €</div>
+          <div class="event-spots">✓ 12 Plätze noch frei · Im Budget</div>
+          <div class="card-tags"><span class="ctag">Jazz</span><span class="ctag">Drinnen</span><span class="ctag">Bar inkl.</span></div>
+          <button class="card-btn">💙 Ticket merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-freizeit">🏊<span class="card-badge">87 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 87 % Match</div>
+          <div class="card-name">Aqua-Yoga Kurs</div>
+          <div class="card-sub">Sport &amp; Wellness · 10er-Karte</div>
+          <div class="event-date">📅 Mo/Mi/Fr · 07:30</div>
+          <div class="card-price" style="margin-top:5px">35 € / Monat</div>
+          <div class="event-spots">✓ Noch 5 Plätze · Im Budget</div>
+          <div class="card-tags"><span class="ctag">Sport</span><span class="ctag">Wellness</span><span class="ctag">Anfänger OK</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-freizeit">🎨<span class="card-badge">80 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 80 % Match</div>
+          <div class="card-name">Aquarell-Workshop</div>
+          <div class="card-sub">Kreativkurs · Atelier Nord</div>
+          <div class="event-date">📅 Sa. 23. Nov · 10:00</div>
+          <div class="card-price" style="margin-top:5px">38 €</div>
+          <div class="event-spots">✓ Material inklusive · Im Budget</div>
+          <div class="card-tags"><span class="ctag">Kreativ</span><span class="ctag">Workshop</span><span class="ctag">Einsteiger</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-freizeit">🌲<span class="card-badge">75 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 75 % Match</div>
+          <div class="card-name">Stadtführung Natur</div>
+          <div class="card-sub">Outdoor · Stadtpark · 2 h</div>
+          <div class="event-date">📅 So. 24. Nov · 10:30</div>
+          <div class="card-price" style="margin-top:5px">12 €</div>
+          <div class="event-spots">✓ Kostenlos stornierbar · Im Budget</div>
+          <div class="card-tags"><span class="ctag">Draußen</span><span class="ctag">Natur</span><span class="ctag">Nachhaltig</span></div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════ KLEIDUNG — DESKTOP ════════════ -->
+<div class="area-panel" id="panel-kleidung-desktop">
+<div class="d-wrap">
+  <div class="d-sidebar">
+    <div class="sidebar-card">
+      <div class="sc-title">Dein Budget</div>
+      <div class="budget-num" id="kleidungBudget">80 €</div>
+      <div class="budget-hint">pro Kleidungsstück</div>
+      <input type="range" min="10" max="300" value="80" step="5"
+             oninput="document.getElementById('kleidungBudget').textContent=this.value+' €'">
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Kategorie</div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Oberteile</span></label><span class="fc">9</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk on" onclick="this.classList.toggle('on')">✓</div><span class="fl">Hosen &amp; Röcke</span></label><span class="fc">7</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Jacken &amp; Mäntel</span></label><span class="fc">5</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Kleider</span></label><span class="fc">6</span></div>
+      <div class="filter-row"><label class="filter-chk"><div class="chk" onclick="this.classList.toggle('on')"></div><span class="fl">Accessoires</span></label><span class="fc">4</span></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Meine Größe</div>
+      <div class="size-row">
+        <span class="szchip">XS</span><span class="szchip">S</span>
+        <span class="szchip sel">M ✓</span>
+        <span class="szchip">L</span><span class="szchip">XL</span>
+      </div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sc-title">Stil &amp; Werte</div>
+      <div class="filter-row"><span class="fl">Nachhaltige Marken</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Second Hand</span><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="filter-row"><span class="fl">Vegane Materialien</span><div class="toggle-sw" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+  <div class="d-main">
+    <div class="d-header-row">
+      <span class="d-section-title">Mode &amp; Kleidung in deinem Stil</span>
+      <span class="count-pill">31 im Budget</span>
+    </div>
+    <div class="card-grid g3">
+      <div class="p-card">
+        <div class="card-img img-kleidung">👗<span class="card-badge">96 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 96 % Match</div>
+          <div class="card-name">Linen Summer Dress</div>
+          <div class="card-sub">Armedangels · Größe M · Nachhaltig</div>
+          <div class="card-price">69 €</div>
+          <div class="card-ok">✓ 11 € unter Budget · Größe M verfügbar</div>
+          <div class="size-row" style="margin-top:5px">
+            <span class="szchip">S</span><span class="szchip sel">M</span><span class="szchip">L</span>
+          </div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-kleidung">👕<span class="card-badge">89 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 89 % Match</div>
+          <div class="card-name">Oversized Blazer</div>
+          <div class="card-sub">Zara · Größe M · Second Hand</div>
+          <div class="card-price">45 €</div>
+          <div class="card-ok">✓ 35 € unter Budget · Second Hand</div>
+          <div class="size-row" style="margin-top:5px">
+            <span class="szchip">XS</span><span class="szchip sel">M</span><span class="szchip">L</span><span class="szchip">XL</span>
+          </div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="card-img img-kleidung">👖<span class="card-badge">83 %</span></div>
+        <div class="card-body">
+          <div class="card-match">⭐ 83 % Match</div>
+          <div class="card-name">Organic Wide-Leg Jeans</div>
+          <div class="card-sub">Nudie Jeans · Größe 28/32</div>
+          <div class="card-price">79 €</div>
+          <div class="card-ok">✓ 1 € unter Budget · Bio-Baumwolle</div>
+          <div class="size-row" style="margin-top:5px">
+            <span class="szchip">26/30</span><span class="szchip sel">28/32</span><span class="szchip">30/32</span>
+          </div>
+          <button class="card-btn">💙 Merken</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════ MOBILE ════════════ -->
+<div class="mobile-view" id="mobileView">
+  <div class="phone-frame">
+    <div class="phone-notch"><div class="notch-pill"></div></div>
+    <div class="phone-screen">
+
+      <div class="m-top" id="mTop">
+        <div class="m-top-row">
+          <div class="m-logo-wrap">
+            <div class="m-logo-dot">💙</div>
+            <span class="m-logo-name">MatchLife</span>
+          </div>
+          <div class="m-budget-pill" id="mBudgetPill">Budget: 35 €</div>
+        </div>
+        <div class="m-area-tabs">
+          <div class="m-atab active" onclick="mSwitchArea('essen',this)">🍽️ Essen</div>
+          <div class="m-atab" onclick="mSwitchArea('freizeit',this)">🎭 Freizeit</div>
+          <div class="m-atab" onclick="mSwitchArea('kleidung',this)">👗 Kleidung</div>
+        </div>
+      </div>
+
+      <div class="m-budget-bar">
+        <span class="m-budget-label">Budget</span>
+        <input type="range" id="mSlider" min="5" max="80" value="35" style="flex:1"
+               oninput="document.getElementById('mBudgetVal').textContent=this.value+' €';document.getElementById('mBudgetPill').textContent='Budget: '+this.value+' €'">
+        <span class="m-budget-val" id="mBudgetVal">35 €</span>
+      </div>
+
+      <div class="m-filters" id="mFilters">
+        <div class="m-fchip active">Alle</div>
+        <div class="m-fchip">Nachhaltig</div>
+        <div class="m-fchip">Jetzt geöffnet</div>
+        <div class="m-fchip">Lieferung</div>
+        <div class="m-fchip">Vegan</div>
+      </div>
+
+      <div class="m-card-list">
+
+        <div class="m-panel show" id="mpanel-essen">
+          <div class="mc"><div class="mc-img img-essen">🍝<span class="mc-badge">95 %</span></div><div class="mc-body"><div class="mc-match">⭐ 95 % Match</div><div class="mc-name">Trattoria da Marco</div><div class="mc-sub">Italienisch · 1,2 km · ⭐ 4.8</div><div class="mc-price">12–28 €</div><div class="mc-ok">✓ Im Budget · jetzt geöffnet</div><div class="mc-tags"><span class="ctag">Pasta</span><span class="ctag">Nachhaltig</span></div><button class="mc-btn">💙 Merken</button></div></div>
+          <div class="mc"><div class="mc-img img-essen">🥗<span class="mc-badge">88 %</span></div><div class="mc-body"><div class="mc-match">⭐ 88 % Match</div><div class="mc-name">Green Bowl</div><div class="mc-sub">Vegan · 0,8 km · ⭐ 4.6</div><div class="mc-price">9–22 €</div><div class="mc-ok">✓ Im Budget · Lieferung 20 min</div><div class="mc-tags"><span class="ctag">Vegan</span><span class="ctag">Bio</span></div><button class="mc-btn">💙 Merken</button></div></div>
+          <div class="mc"><div class="mc-img img-essen">🍜<span class="mc-badge">82 %</span></div><div class="mc-body"><div class="mc-match">⭐ 82 % Match</div><div class="mc-name">Pho Saigon</div><div class="mc-sub">Vietnamesisch · 1,8 km</div><div class="mc-price">11–25 €</div><div class="mc-ok">✓ Im Budget</div><div class="mc-tags"><span class="ctag">Pho</span><span class="ctag">Vegan mögl.</span></div><button class="mc-btn">💙 Merken</button></div></div>
+        </div>
+
+        <div class="m-panel" id="mpanel-freizeit">
+          <div class="mc"><div class="mc-img img-freizeit">🎵<span class="mc-badge">93 %</span></div><div class="mc-body"><div class="mc-match">⭐ 93 % Match</div><div class="mc-name">Jazzclub Abend</div><div class="mc-sub">Fr. 22. Nov · 20:00 · Stadtmitte</div><div class="mc-price">18 €</div><div class="mc-ok">✓ 12 Plätze frei · Im Budget</div><div class="mc-tags"><span class="ctag">Jazz</span><span class="ctag">Drinnen</span></div><button class="mc-btn">💙 Ticket merken</button></div></div>
+          <div class="mc"><div class="mc-img img-freizeit">🏊<span class="mc-badge">87 %</span></div><div class="mc-body"><div class="mc-match">⭐ 87 % Match</div><div class="mc-name">Aqua-Yoga Kurs</div><div class="mc-sub">Mo/Mi/Fr · 07:30</div><div class="mc-price">35 € / Monat</div><div class="mc-ok">✓ 5 Plätze · Im Budget</div><div class="mc-tags"><span class="ctag">Sport</span><span class="ctag">Wellness</span></div><button class="mc-btn">💙 Merken</button></div></div>
+          <div class="mc"><div class="mc-img img-freizeit">🎨<span class="mc-badge">80 %</span></div><div class="mc-body"><div class="mc-match">⭐ 80 % Match</div><div class="mc-name">Aquarell-Workshop</div><div class="mc-sub">Sa. 23. Nov · 10:00</div><div class="mc-price">38 €</div><div class="mc-ok">✓ Material inkl. · Im Budget</div><div class="mc-tags"><span class="ctag">Kreativ</span><span class="ctag">Workshop</span></div><button class="mc-btn">💙 Merken</button></div></div>
+        </div>
+
+        <div class="m-panel" id="mpanel-kleidung">
+          <div class="mc"><div class="mc-img img-kleidung">👗<span class="mc-badge">96 %</span></div><div class="mc-body"><div class="mc-match">⭐ 96 % Match</div><div class="mc-name">Linen Summer Dress</div><div class="mc-sub">Armedangels · Größe M</div><div class="mc-price">69 €</div><div class="mc-ok">✓ Größe M verfügbar · Im Budget</div><div class="mc-tags"><span class="ctag">Nachhaltig</span><span class="ctag">Bio</span></div><button class="mc-btn">💙 Merken</button></div></div>
+          <div class="mc"><div class="mc-img img-kleidung">🧥<span class="mc-badge">89 %</span></div><div class="mc-body"><div class="mc-match">⭐ 89 % Match</div><div class="mc-name">Oversized Blazer</div><div class="mc-sub">Zara · Größe M · Second Hand</div><div class="mc-price">45 €</div><div class="mc-ok">✓ 35 € unter Budget</div><div class="mc-tags"><span class="ctag">Second Hand</span></div><button class="mc-btn">💙 Merken</button></div></div>
+          <div class="mc"><div class="mc-img img-kleidung">👖<span class="mc-badge">83 %</span></div><div class="mc-body"><div class="mc-match">⭐ 83 % Match</div><div class="mc-name">Organic Wide-Leg Jeans</div><div class="mc-sub">Nudie Jeans · 28/32</div><div class="mc-price">79 €</div><div class="mc-ok">✓ Bio-Baumwolle · Im Budget</div><div class="mc-tags"><span class="ctag">Bio</span><span class="ctag">Nachhaltig</span></div><button class="mc-btn">💙 Merken</button></div></div>
+        </div>
+
+      </div>
+
+      <div class="m-bottom-nav">
+        <div class="m-nav-item active"><div class="m-nav-icon">🏠</div><div class="m-nav-label">Home</div></div>
+        <div class="m-nav-item"><div class="m-nav-icon">🔍</div><div class="m-nav-label">Entdecken</div></div>
+        <div class="m-nav-item"><div class="m-nav-icon">❤️</div><div class="m-nav-label">Gemerkt</div></div>
+        <div class="m-nav-item"><div class="m-nav-icon">👤</div><div class="m-nav-label">Profil</div></div>
+      </div>
+      <div class="phone-home"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /frames-wrap -->
+
+<script>
+let currentArea='essen';
+
+function showView(view,btn){
+  document.querySelectorAll('.vtbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const isDesk=view==='desktop';
+  document.getElementById('desktopAreaTabs').style.display=isDesk?'flex':'none';
+  ['essen','freizeit','kleidung'].forEach(a=>{
+    document.getElementById('panel-'+a+'-desktop').style.display='none';
+  });
+  if(isDesk) document.getElementById('panel-'+currentArea+'-desktop').style.display='block';
+  document.getElementById('mobileView').style.display=isDesk?'none':'flex';
+}
+
+function switchArea(area,btn){
+  currentArea=area;
+  document.querySelectorAll('.atab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['essen','freizeit','kleidung'].forEach(a=>{
+    document.getElementById('panel-'+a+'-desktop').style.display='none';
+  });
+  document.getElementById('panel-'+area+'-desktop').style.display='block';
+}
+
+const mAreaConfig={
+  essen:{min:5,max:80,def:35,filters:['Alle','Nachhaltig','Jetzt geöffnet','Lieferung','Vegan']},
+  freizeit:{min:0,max:150,def:40,filters:['Alle','Diese Woche','Sport','Kultur','Draußen']},
+  kleidung:{min:10,max:300,def:80,filters:['Alle','Nachhaltig','Second Hand','Vegan','Größe M']},
+};
+
+function mSwitchArea(area,btn){
+  document.querySelectorAll('.m-atab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const c=mAreaConfig[area];
+  document.getElementById('mBudgetPill').textContent='Budget: '+c.def+' €';
+  const sl=document.getElementById('mSlider');
+  sl.min=c.min; sl.max=c.max; sl.value=c.def;
+  document.getElementById('mBudgetVal').textContent=c.def+' €';
+  const mf=document.getElementById('mFilters');
+  mf.innerHTML='';
+  c.filters.forEach((f,i)=>{
+    const d=document.createElement('div');
+    d.className='m-fchip'+(i===0?' active':'');
+    d.textContent=f;
+    mf.appendChild(d);
+  });
+  ['essen','freizeit','kleidung'].forEach(a=>{
+    document.getElementById('mpanel-'+a).className='m-panel'+(a===area?' show':'');
+  });
+}
+</script>
+</body>
+</html>

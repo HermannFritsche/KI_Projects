@@ -1,0 +1,1562 @@
+{
+  "name": "Herstellerdatenbank PV-Portal (Agenten-Modul)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c6c227e4-08a9-462e-9a94-2784f6969e8d",
+      "name": "Manuell starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "ae478876-a273-4366-be11-27666c24b9ef",
+      "name": "Zyklisch starten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hersteller-db",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "45239154-643f-4d19-a5d7-7a456c55618f",
+      "name": "Webhook Portal",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "6ddc84df-6981-4b10-907a-e6241524da44"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// ===== KONFIGURATION (hier anpassen) =====\nconst CFG = {\n  dbName: 'Herstellerdatenbank PV-Portal',\n  blattName: 'Hersteller',\n  folderId: 'HIER_GOOGLE-DRIVE-ORDNER-ID_EINTRAGEN',\n  jsonDatei: 'herstellerdatenbank.json',\n  htmlDatei: 'herstellerdatenbank.html',\n  maxProKategorie: 50,\n  maxZielePROLauf: 5,\n  schreiber: [],  // E-Mail-Adressen mit Schreibrecht (nur beim Anlegen der Datenbank)\n  leser: [],      // E-Mail-Adressen mit Leserecht (nur beim Anlegen der Datenbank)\n  spalten: ['ID', 'Kategorie', 'Hersteller', 'Adresse', 'E-Mail', 'Produkttyp', 'Produktname', 'Produktdaten_Kurztext', 'Quelle_URL', 'Status', 'Erstellt_am', 'Geaendert_am'],\n  kategorien: ['PV-Modul', 'Wechselrichter', 'Speicher'],\n  // Start-Hersteller für den zyklischen Lauf (frei änderbar)\n  seed: {\n    'PV-Modul': ['LONGi', 'Trina Solar', 'JinkoSolar', 'JA Solar', 'Canadian Solar', 'Aiko'],\n    'Wechselrichter': ['SMA', 'Fronius', 'Huawei', 'SolarEdge', 'KOSTAL', 'GoodWe', 'Sungrow', 'Growatt'],\n    'Speicher': ['BYD', 'sonnen', 'E3/DC', 'SENEC', 'RCT Power', 'Victron Energy', 'Sungrow']\n  }\n};\n// ===== ENDE KONFIGURATION =====\n\nconst item = $input.first().json || {};\nconst istWebhook = item.body !== undefined || item.headers !== undefined;\nconst body = istWebhook ? (item.body || {}) : {};\n\nconst AKT = {\n  erstellen: 'erstellen', anlegen: 'erstellen', create: 'erstellen',\n  lesen: 'lesen', read: 'lesen',\n  aendern: 'aendern', 'ändern': 'aendern', update: 'aendern',\n  loeschen: 'loeschen', 'löschen': 'loeschen', delete: 'loeschen',\n  schreiben: 'schreiben', write: 'schreiben', export: 'schreiben',\n  recherche: 'recherche', recherchieren: 'recherche', zyklus: 'recherche', sync: 'recherche',\n  init: 'init'\n};\nconst FELD = {\n  id: 'ID', kategorie: 'Kategorie', hersteller: 'Hersteller', adresse: 'Adresse',\n  email: 'E-Mail', 'e-mail': 'E-Mail', mail: 'E-Mail',\n  produkttyp: 'Produkttyp', typ: 'Produkttyp',\n  produktname: 'Produktname', produkt: 'Produktname', name: 'Produktname',\n  kurztext: 'Produktdaten_Kurztext', produktdaten: 'Produktdaten_Kurztext', produktdaten_kurztext: 'Produktdaten_Kurztext',\n  quelle_url: 'Quelle_URL', quelle: 'Quelle_URL', url: 'Quelle_URL',\n  status: 'Status'\n};\n\nfunction normKat(k) {\n  const s = String(k || '').toLowerCase().replace(/[^a-zäöü]/g, '');\n  if (/^pv|modul/.test(s)) return 'PV-Modul';\n  if (/wechselrichter|inverter/.test(s)) return 'Wechselrichter';\n  if (/speicher|batterie|storage/.test(s)) return 'Speicher';\n  return '';\n}\nfunction kanon(o) {\n  const r = {};\n  for (const [k, v] of Object.entries(o || {})) {\n    const c = FELD[String(k).trim().toLowerCase()];\n    if (!c) continue;\n    r[c] = v == null ? '' : String(v).trim();\n  }\n  if (r.Kategorie !== undefined) r.Kategorie = normKat(r.Kategorie) || '__ungueltig';\n  return r;\n}\n\nlet quelle = 'manuell';\nlet aktion = 'recherche';\nif (istWebhook) {\n  quelle = 'webhook';\n  aktion = AKT[String(body.aktion || 'lesen').trim().toLowerCase()];\n  if (!aktion) {\n    throw new Error('Unbekannte aktion. Erlaubt: init, lesen, erstellen, aendern, loeschen, schreiben, recherche');\n  }\n} else if (item.timestamp !== undefined || item['Readable date'] !== undefined) {\n  quelle = 'zyklisch';\n}\n\nconst format = String(body.format || 'json').toLowerCase() === 'html' ? 'html' : 'json';\n\nlet roh = body.datensaetze !== undefined ? body.datensaetze : (body.daten !== undefined ? body.daten : []);\nif (!Array.isArray(roh)) roh = [roh];\nconst datensaetze = roh.filter(x => x && typeof x === 'object').map(kanon);\n\nconst felder = kanon(body.felder || (body.daten && !Array.isArray(body.daten) ? body.daten : {}));\nconst id = String(body.id !== undefined ? body.id : (felder.ID || '')).trim();\ndelete felder.ID;\n\nconst f = body.filter || {};\nconst filter = {\n  kategorie: f.kategorie ? normKat(f.kategorie) : '',\n  hersteller: f.hersteller ? String(f.hersteller) : '',\n  suche: f.suche ? String(f.suche) : '',\n  inaktiv_einbeziehen: f.inaktiv_einbeziehen === true\n};\n\nconst ziele = (Array.isArray(body.ziele) ? body.ziele : [])\n  .map(z => ({ hersteller: String((z && z.hersteller) || '').trim(), kategorie: normKat(z && z.kategorie) }))\n  .filter(z => z.hersteller && z.kategorie);\n\nconst dateienSchreiben = !['lesen', 'init'].includes(aktion) || body.speichern === true;\n\nreturn [{ json: { quelle, aktion, format, id, felder, datensaetze, filter, ziele, dateienSchreiben, cfg: CFG } }];\n"
+      },
+      "id": "4cfb9b4f-9615-4a9e-86b6-0cfb074e6d56",
+      "name": "Eingabe prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "={{ \"name = '\" + $json.cfg.dbName + \"' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false and '\" + $json.cfg.folderId + \"' in parents\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "filter": {},
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "a29f4c18-ecb1-4767-8687-2f5470b9741d",
+      "name": "DB suchen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        160
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst j = $input.first().json || {};\nreturn [{ json: { spreadsheetId: j.id || '' } }];\n"
+      },
+      "id": "02e198c6-bbe4-4b31-970e-81ae41ec3e18",
+      "name": "DB bestimmen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6876dc4f-9374-4014-8b1f-a942f14a4f44",
+              "leftValue": "={{ $json.spreadsheetId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "024fe309-528b-44ce-ad14-9a86acf5b669",
+      "name": "DB vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { title: $('Eingabe prüfen').first().json.cfg.dbName }, sheets: [{ properties: { title: $('Eingabe prüfen').first().json.cfg.blattName, gridProperties: { frozenRowCount: 1 } }, data: [{ startRow: 0, startColumn: 0, rowData: [{ values: $('Eingabe prüfen').first().json.cfg.spalten.map(h => ({ userEnteredValue: { stringValue: h }, userEnteredFormat: { textFormat: { bold: true } } })) }] }] }] }) }}",
+        "options": {}
+      },
+      "id": "d3895b6a-1b0b-4a0d-9a76-75356f340d05",
+      "name": "DB anlegen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('Eingabe prüfen').first().json.cfg.folderId }}",
+          "mode": "id"
+        }
+      },
+      "id": "67975764-e4ed-4386-b0d7-c1aaf040e87d",
+      "name": "DB verschieben",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nlet id = '';\nlet neu = false;\ntry {\n  id = $('DB anlegen').first().json.spreadsheetId;\n  neu = true;\n} catch (e) {\n  id = ($input.first().json || {}).spreadsheetId;\n}\nif (!id) throw new Error('Keine Datenbank-ID ermittelt. Bitte Drive-Ordner-ID und Anmeldedaten prüfen.');\nreturn [{ json: { spreadsheetId: id, neu } }];\n"
+      },
+      "id": "aa02cfbb-46d2-4291-bfa5-785421338e41",
+      "name": "DB bereit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst cfg = $('Eingabe prüfen').first().json.cfg;\nconst d = $input.first().json;\nif (!d.neu) return [];\nconst mk = (email, rolle) => ({ json: { id: d.spreadsheetId, email, rolle } });\nreturn [...cfg.schreiber.map(e => mk(e, 'writer')), ...cfg.leser.map(e => mk(e, 'reader'))];\n"
+      },
+      "id": "3f7a58df-4a74-4ae3-b08e-17a6f1bf46e2",
+      "name": "Berechtigungen vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "={{ $json.rolle }}",
+            "type": "user",
+            "emailAddress": "={{ $json.email }}"
+          }
+        },
+        "options": {
+          "sendNotificationEmail": false
+        }
+      },
+      "id": "a4b16df4-acf6-4592-95df-e6e3996921c2",
+      "name": "Berechtigung setzen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2160,
+        460
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "193ad732-d640-4175-b58c-862f1c38e36d",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "init",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "init"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ff33d11-c361-4d63-aa9b-bc559e5595f3",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "lesen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lesen"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ae15e83d-855e-4206-8f7a-19917908131e",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "erstellen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "erstellen"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "abb82b42-aacd-445d-ad9e-6621e0a16a0c",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "aendern",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "aendern"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2ef6a1fd-5f19-4011-9a2c-8e9e069996c5",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "loeschen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "loeschen"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9c6285b1-550e-46b1-8692-9b12e8ae03d4",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "schreiben",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "schreiben"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3638b64c-7d44-4726-b0aa-58a277059a52",
+                    "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+                    "rightValue": "recherche",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recherche"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cb6d8a14-91d9-4c94-8fa1-229e08ceec6b",
+      "name": "Aktion wählen",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1920,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('DB bereit').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hersteller",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "5d20bda6-13d4-4c82-8262-70f1e7eadb41",
+      "name": "Bestand lesen Prüfung",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        700
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9098255e-cbfe-4ff6-8dd1-50f8f94f6390",
+              "leftValue": "={{ $('Eingabe prüfen').first().json.aktion }}",
+              "rightValue": "recherche",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f55e863-c077-4a77-a308-491c5ab896a3",
+      "name": "Recherche?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst E = $('Eingabe prüfen').first().json;\nconst cfg = E.cfg;\nconst bestand = $input.all().map(i => i.json).filter(r => r.ID);\nconst aktiv = bestand.filter(r => r.Status !== 'gelöscht');\nconst zaehler = {};\naktiv.forEach(r => { zaehler[r.Kategorie] = (zaehler[r.Kategorie] || 0) + 1; });\n\nlet ziele = [];\nif (E.ziele && E.ziele.length) {\n  ziele = E.ziele.slice();\n} else {\n  const offen = cfg.kategorien.map(kat => (cfg.seed[kat] || [])\n    .filter(h => !bestand.some(r => String(r.Hersteller).toLowerCase() === h.toLowerCase() && r.Kategorie === kat))\n    .map(h => ({ hersteller: h, kategorie: kat })));\n  // abwechselnd je Kategorie, damit jeder Lauf alle drei Kategorien bedient\n  const maxLen = Math.max(0, ...offen.map(l => l.length));\n  for (let i = 0; i < maxLen; i++) offen.forEach(l => { if (l[i]) ziele.push(l[i]); });\n}\nziele = ziele.filter(z => (zaehler[z.kategorie] || 0) < cfg.maxProKategorie).slice(0, cfg.maxZielePROLauf);\nreturn ziele.map(z => ({ json: z }));\n"
+      },
+      "id": "c47042ea-4967-44cb-8973-5fd93ce4d74d",
+      "name": "Ziele bestimmen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        560
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1db503c1-0214-4c82-a57c-50475f222f46",
+              "leftValue": "={{ $json.hersteller }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ff53bdef-8d58-4039-88f2-d5061386be18",
+      "name": "Ziele vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Recherchiere den folgenden Hersteller und liefere die Daten im vorgegebenen Schema.\nHersteller: {{ $json.hersteller }}\nKategorie: {{ $json.kategorie }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Du bist ein sorgfältiger Recherche-Agent für ein Web-Infoportal und für Planungsbüros im Bereich Photovoltaik.\nAufgabe: Recherchiere zu dem genannten Hersteller und der Produktkategorie (PV-Modul, Wechselrichter oder Speicher) die Firmendaten und bis zu 2 aktuelle, vom Hersteller vertriebene Produkte.\n\nVorgehen: 1) Suche die offizielle Herstellerwebsite (Tool Websuche). 2) Lies Impressum/Kontakt und die Produktseiten oder Datenblätter (Tool Webseite lesen). 3) Gib das Ergebnis im vorgegebenen Schema zurück.\n\nRegeln:\n- Verwende nur Angaben, die du auf offiziellen Herstellerseiten oder Herstellerdatenblättern gefunden hast. Erfinde nichts.\n- Was du nicht belegen kannst, bleibt ein leerer Text. Gib dann keine Schätzung ab.\n- adresse: Firmensitz bzw. Anschrift für den deutschsprachigen Markt (Straße Nr., PLZ Ort, Land).\n- email: nur allgemeine Firmenkontakte (z. B. info@, vertrieb@, service@), die auf der Website veröffentlicht sind. Keine personenbezogenen Adressen.\n- quelle_url: URL der Seite, auf der die Produktdaten stehen.\n- produkttyp: z. B. Monokristallin TOPCon, String-Wechselrichter, Hybrid-Wechselrichter, Heimspeicher LFP.\n- kurztext: Deutsch, höchstens 100 Zeichen, nur belegte Kennwerte. PV-Modul: Leistung (Wp), Wirkungsgrad, Zelltyp. Wechselrichter: AC-Leistung (kW), MPP-Tracker, Phasen. Speicher: nutzbare Kapazität (kWh), Batterietyp, Leistung (kW).\n- Antworte ausschließlich im vorgegebenen Ausgabeformat.",
+          "maxIterations": 12
+        }
+      },
+      "id": "8bbfe478-5988-4e97-8ec8-c79b0045a332",
+      "name": "Recherche-Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        3120,
+        560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 4096
+        }
+      },
+      "id": "1d33d568-31b7-44e7-84e3-0959b5b6bdef",
+      "name": "Claude Chat-Modell",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2960,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b427ae1a-a967-4182-ac23-a49377bd0bb9",
+      "name": "Websuche",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Liest eine Webseite und liefert den Text. Eingabe: vollständige URL der Seite inkl. https://.",
+        "method": "GET",
+        "url": "https://r.jina.ai/{url}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "url",
+              "description": "Vollständige URL der Seite inkl. https://",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "70f7d723-0451-4ea5-ba3d-eb9b98b462be",
+      "name": "Webseite lesen",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        3280,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"hersteller\": {\n      \"type\": \"string\"\n    },\n    \"kategorie\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"PV-Modul\",\n        \"Wechselrichter\",\n        \"Speicher\"\n      ]\n    },\n    \"adresse\": {\n      \"type\": \"string\"\n    },\n    \"email\": {\n      \"type\": \"string\"\n    },\n    \"quelle_url\": {\n      \"type\": \"string\"\n    },\n    \"produkte\": {\n      \"type\": \"array\",\n      \"maxItems\": 2,\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"produkttyp\": {\n            \"type\": \"string\"\n          },\n          \"produktname\": {\n            \"type\": \"string\"\n          },\n          \"kurztext\": {\n            \"type\": \"string\",\n            \"maxLength\": 100\n          }\n        },\n        \"required\": [\n          \"produkttyp\",\n          \"produktname\",\n          \"kurztext\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"hersteller\",\n    \"kategorie\",\n    \"adresse\",\n    \"email\",\n    \"quelle_url\",\n    \"produkte\"\n  ]\n}"
+      },
+      "id": "1998e334-75e8-4ffe-8e7e-1fc171e88d3c",
+      "name": "Ausgabeformat",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst E = $('Eingabe prüfen').first().json;\nconst cfg = E.cfg;\nlet bestand = [];\ntry { bestand = $('Bestand lesen Prüfung').all().map(i => i.json).filter(r => r.ID); } catch (e) {}\n\nconst jetzt = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });\nlet nr = bestand.reduce((m, r) => { const x = /^P(\\d+)$/.exec(String(r.ID)); return x ? Math.max(m, parseInt(x[1], 10)) : m; }, 0);\nconst key = r => [r.Hersteller, r.Kategorie, r.Produktname].map(s => String(s || '').trim().toLowerCase()).join('|');\nconst vorhanden = new Set(bestand.map(key));\nconst zaehler = {};\nbestand.filter(r => r.Status !== 'gelöscht').forEach(r => { zaehler[r.Kategorie] = (zaehler[r.Kategorie] || 0) + 1; });\n\nfunction normKat(k) {\n  const s = String(k || '').toLowerCase().replace(/[^a-zäöü]/g, '');\n  if (/^pv|modul/.test(s)) return 'PV-Modul';\n  if (/wechselrichter|inverter/.test(s)) return 'Wechselrichter';\n  if (/speicher|batterie|storage/.test(s)) return 'Speicher';\n  return '';\n}\nconst kurz = t => { t = String(t || '').replace(/\\s+/g, ' ').trim(); return t.length > 100 ? t.slice(0, 99).trimEnd() + '…' : t; };\nconst mailOk = m => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(m || '').trim());\nconst urlOk = u => /^https?:\\/\\//i.test(String(u || '').trim());\n\nconst kandidaten = [];\nif (E.aktion === 'erstellen') {\n  E.datensaetze.forEach(d => kandidaten.push(d));\n} else {\n  for (const it of $input.all()) {\n    const o = it.json.output || it.json;\n    if (!o || !o.hersteller || !Array.isArray(o.produkte)) continue;\n    for (const p of o.produkte) {\n      kandidaten.push({\n        Kategorie: o.kategorie, Hersteller: o.hersteller, Adresse: o.adresse, 'E-Mail': o.email,\n        Produkttyp: p.produkttyp, Produktname: p.produktname, Produktdaten_Kurztext: p.kurztext, Quelle_URL: o.quelle_url\n      });\n    }\n  }\n}\n\nconst rows = [];\nconst hinweise = [];\nfor (const k of kandidaten) {\n  const kat = normKat(k.Kategorie);\n  if (!k.Hersteller || !k.Produktname || !kat) { hinweise.push('Unvollständig: ' + JSON.stringify(k)); continue; }\n  const r = {\n    ID: '',\n    Kategorie: kat,\n    Hersteller: String(k.Hersteller).trim(),\n    Adresse: String(k.Adresse || '').trim(),\n    'E-Mail': mailOk(k['E-Mail']) ? String(k['E-Mail']).trim() : '',\n    Produkttyp: String(k.Produkttyp || '').trim(),\n    Produktname: String(k.Produktname).trim(),\n    Produktdaten_Kurztext: kurz(k.Produktdaten_Kurztext),\n    Quelle_URL: urlOk(k.Quelle_URL) ? String(k.Quelle_URL).trim() : '',\n    Status: 'aktiv',\n    Erstellt_am: jetzt,\n    Geaendert_am: jetzt\n  };\n  if (vorhanden.has(key(r))) { hinweise.push('Bereits vorhanden: ' + r.Hersteller + ' ' + r.Produktname); continue; }\n  if ((zaehler[kat] || 0) >= cfg.maxProKategorie) { hinweise.push('Limit je Kategorie erreicht: ' + kat); continue; }\n  nr += 1;\n  r.ID = 'P' + String(nr).padStart(4, '0');\n  vorhanden.add(key(r));\n  zaehler[kat] = (zaehler[kat] || 0) + 1;\n  rows.push({ json: r });\n}\n\nif (E.aktion === 'erstellen' && rows.length === 0) {\n  throw new Error('Kein gültiger Datensatz angelegt: ' + (hinweise.join('; ') || 'Pflichtfelder Hersteller, Kategorie und Produktname fehlen.'));\n}\nif (rows.length === 0) return [{ json: { __leer: true, hinweise } }];\nreturn rows;\n"
+      },
+      "id": "7ff3037e-781d-43a1-b8c1-a7f878f1d8a1",
+      "name": "Zeilen prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "57f00990-cf38-453c-add6-ea7a89a2d299",
+              "leftValue": "={{ $json.ID }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c8a9731-6888-4fd7-8314-ca0387f24766",
+      "name": "Zeilen vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('DB bereit').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hersteller",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "bb4641ef-3a0b-4af9-af2a-e47357055e0d",
+      "name": "Datensätze anhängen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3840,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst E = $('Eingabe prüfen').first().json;\nif (!E.id) throw new Error('Für ändern/löschen wird die Datensatz-ID benötigt (Feld \"id\").');\nconst jetzt = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });\nconst kurz = t => { t = String(t || '').replace(/\\s+/g, ' ').trim(); return t.length > 100 ? t.slice(0, 99).trimEnd() + '…' : t; };\nconst row = { ID: E.id };\nif (E.aktion === 'loeschen') {\n  row.Status = 'gelöscht';   // weiches Löschen, Datensatz bleibt nachvollziehbar\n} else {\n  const erlaubt = ['Kategorie', 'Hersteller', 'Adresse', 'E-Mail', 'Produkttyp', 'Produktname', 'Produktdaten_Kurztext', 'Quelle_URL', 'Status'];\n  for (const k of erlaubt) {\n    if (E.felder[k] === undefined) continue;\n    if (k === 'Kategorie' && E.felder[k] === '__ungueltig') throw new Error('Ungültige Kategorie. Erlaubt: PV-Modul, Wechselrichter, Speicher');\n    if (k === 'Status' && !['aktiv', 'gelöscht'].includes(E.felder[k])) throw new Error('Status muss \"aktiv\" oder \"gelöscht\" sein.');\n    row[k] = k === 'Produktdaten_Kurztext' ? kurz(E.felder[k]) : E.felder[k];\n  }\n  if (Object.keys(row).length === 1) throw new Error('Keine zu ändernden Felder übergeben.');\n}\nrow.Geaendert_am = jetzt;\nreturn [{ json: row }];\n"
+      },
+      "id": "cc4f6151-4c55-4fe8-8715-51edc6c665b8",
+      "name": "Änderung vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('DB bereit').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hersteller",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "04859068-f6ee-4f94-9e3a-77bd0c39fd86",
+      "name": "Datensatz aktualisieren",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2400,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('DB bereit').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hersteller",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "68dcd249-0cd2-41da-8f3d-b8f1daa9f529",
+      "name": "Bestand lesen Ausgabe",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4080,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst E = $('Eingabe prüfen').first().json;\nconst cfg = E.cfg;\nconst alle = $input.all().map(i => i.json).filter(r => r.ID);\nconst jetzt = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });\nconst sortieren = (a, b) => String(a.Kategorie).localeCompare(String(b.Kategorie), 'de') || String(a.Hersteller).localeCompare(String(b.Hersteller), 'de') || String(a.Produktname).localeCompare(String(b.Produktname), 'de');\n\nconst aktivAlle = alle.filter(r => r.Status !== 'gelöscht').sort(sortieren);\nconst F = E.filter || {};\nconst passt = r =>\n  (F.inaktiv_einbeziehen || r.Status !== 'gelöscht') &&\n  (!F.kategorie || F.kategorie === r.Kategorie) &&\n  (!F.hersteller || String(r.Hersteller).toLowerCase().includes(F.hersteller.toLowerCase())) &&\n  (!F.suche || Object.values(r).join(' ').toLowerCase().includes(F.suche.toLowerCase()));\nconst antwortListe = alle.filter(passt).sort(sortieren);\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst istUrl = u => /^https?:\\/\\//i.test(String(u || ''));\n\nfunction baueJson(liste) {\n  return JSON.stringify({ erzeugt_am: jetzt, anzahl: liste.length, felder: cfg.spalten, datensaetze: liste }, null, 2);\n}\n\nfunction baueHtml(liste) {\n  const kopf = ['ID', 'Kategorie', 'Hersteller', 'Adresse', 'E-Mail', 'Produkttyp', 'Produktname', 'Produktdaten', 'Quelle'];\n  let h = '<!DOCTYPE html>\\n<html lang=\"de\">\\n<head>\\n<meta charset=\"utf-8\">\\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n';\n  h += '<title>Herstellerdatenbank: PV-Module, Wechselrichter, Speicher</title>\\n<style>\\n';\n  h += ':root{--bg:#fff;--fg:#1c2530;--muted:#5b6673;--line:#d9dee5;--head:#eef2f6;--zebra:#f8fafc;--accent:#0b6b3a}\\n';\n  h += '@media (prefers-color-scheme:dark){:root{--bg:#14181d;--fg:#e6e9ed;--muted:#9aa5b1;--line:#2c343d;--head:#1d242b;--zebra:#181d23;--accent:#5fd08f}}\\n';\n  h += 'body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\\n';\n  h += 'h1{font-size:1.4rem;margin:0 0 4px}p.meta{color:var(--muted);margin:0 0 12px}\\n';\n  h += 'input{width:100%;max-width:420px;padding:8px 10px;margin:0 0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}\\n';\n  h += '.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}\\n';\n  h += 'table{border-collapse:collapse;width:100%;min-width:900px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}\\n';\n  h += 'th{background:var(--head);position:sticky;top:0;white-space:nowrap}tbody tr:nth-child(even){background:var(--zebra)}a{color:var(--accent)}\\n';\n  h += '</style>\\n</head>\\n<body>\\n';\n  h += '<h1>Herstellerdatenbank: PV-Module, Wechselrichter, Speicher</h1>\\n';\n  h += '<p class=\"meta\">Stand: ' + esc(jetzt) + ' &middot; ' + liste.length + ' Datensätze</p>\\n';\n  h += '<input id=\"q\" type=\"search\" placeholder=\"Filtern nach Hersteller, Produkt, Kategorie ...\" aria-label=\"Tabelle filtern\">\\n';\n  h += '<div class=\"wrap\"><table id=\"t\"><thead><tr>' + kopf.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr></thead>\\n<tbody>\\n';\n  for (const r of liste) {\n    const mail = r['E-Mail'] ? '<a href=\"mailto:' + esc(r['E-Mail']) + '\">' + esc(r['E-Mail']) + '</a>' : '';\n    const quelle = istUrl(r.Quelle_URL) ? '<a href=\"' + esc(r.Quelle_URL) + '\" target=\"_blank\" rel=\"noopener noreferrer\">Quelle</a>' : '';\n    h += '<tr><td>' + esc(r.ID) + '</td><td>' + esc(r.Kategorie) + '</td><td>' + esc(r.Hersteller) + '</td><td>' + esc(r.Adresse) + '</td><td>' + mail + '</td><td>' + esc(r.Produkttyp) + '</td><td>' + esc(r.Produktname) + '</td><td>' + esc(r.Produktdaten_Kurztext) + '</td><td>' + quelle + '</td></tr>\\n';\n  }\n  h += '</tbody></table></div>\\n';\n  h += '<script>\\nconst q=document.getElementById(\"q\");const rows=document.querySelectorAll(\"#t tbody tr\");\\nq.addEventListener(\"input\",()=>{const s=q.value.toLowerCase();rows.forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(s)?\"\":\"none\"})});\\n</script>\\n';\n  h += '</body>\\n</html>\\n';\n  return h;\n}\n\nconst dateiJson = baueJson(aktivAlle);\nconst dateiHtml = baueHtml(aktivAlle);\nconst antwortJson = baueJson(antwortListe);\nconst antwortHtml = baueHtml(antwortListe);\n\nconst meta = { schreiben: E.dateienSchreiben, antwortJson, antwortHtml, anzahl: antwortListe.length };\nconst b1 = await this.helpers.prepareBinaryData(Buffer.from(dateiJson, 'utf8'), cfg.jsonDatei, 'application/json');\nconst b2 = await this.helpers.prepareBinaryData(Buffer.from(dateiHtml, 'utf8'), cfg.htmlDatei, 'text/html');\nreturn [\n  { json: { ...meta, fileName: cfg.jsonDatei, mimeType: 'application/json' }, binary: { data: b1 } },\n  { json: { ...meta, fileName: cfg.htmlDatei, mimeType: 'text/html' }, binary: { data: b2 } }\n];\n"
+      },
+      "id": "3c8a7e62-03eb-4ad2-bd38-edb3349bccd0",
+      "name": "Ausgabe bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f87e57fd-8098-462d-98e5-7ff7927427ca",
+              "leftValue": "={{ $json.schreiben }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a868e063-662c-4807-98de-0b608271f309",
+      "name": "Dateien schreiben?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "={{ \"'\" + $('Eingabe prüfen').first().json.cfg.folderId + \"' in parents and trashed = false and (name = '\" + $('Eingabe prüfen').first().json.cfg.jsonDatei + \"' or name = '\" + $('Eingabe prüfen').first().json.cfg.htmlDatei + \"')\" }}",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "a21fb8fa-59ff-46e8-a718-c5ebcc2f36b5",
+      "name": "Dateien suchen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4800,
+        200
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst vorhanden = {};\nfor (const i of $input.all()) {\n  if (i.json && i.json.id && i.json.name) vorhanden[i.json.name] = i.json.id;\n}\nreturn $('Ausgabe bauen').all().map(i => ({\n  json: { ...i.json, existingId: vorhanden[i.json.fileName] || '' },\n  binary: i.binary\n}));\n"
+      },
+      "id": "37428881-fa88-46f9-b67b-3e9841428fa3",
+      "name": "Dateien zuordnen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5040,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1013c90e-ccb4-4222-a059-25ec8bbc9f42",
+              "leftValue": "={{ $json.existingId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a20f71f-e7c7-4da5-92e0-a0b616c29abd",
+      "name": "Datei vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5280,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/upload/drive/v3/files/{{ $json.existingId }}?uploadType=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "={{ $json.mimeType }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "6c304c81-1506-45d7-8bdd-ac30305df098",
+      "name": "Datei aktualisieren",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5520,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $json.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "default",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('Eingabe prüfen').first().json.cfg.folderId }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "ae92c31d-93b7-4977-8745-4cd4cb4f7061",
+      "name": "Datei hochladen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 2
+      },
+      "id": "b0dd9d94-f557-41bd-a751-b3d1dff34f85",
+      "name": "Dateien zusammenführen",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        5760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst E = $('Eingabe prüfen').first().json;\nconst db = $('DB bereit').first().json;\nconst dbUrl = 'https://docs.google.com/spreadsheets/d/' + db.spreadsheetId;\nlet antwort;\nlet ct = 'application/json; charset=utf-8';\n\nif (E.aktion === 'init') {\n  antwort = JSON.stringify({\n    status: 'ok', aktion: 'init',\n    meldung: db.neu ? 'Datenbank wurde angelegt.' : 'Datenbank ist bereits vorhanden.',\n    datenbank_url: dbUrl\n  }, null, 2);\n} else {\n  const a = $('Ausgabe bauen').first().json;\n  if (E.format === 'html') {\n    antwort = a.antwortHtml;\n    ct = 'text/html; charset=utf-8';\n  } else {\n    const obj = JSON.parse(a.antwortJson);\n    antwort = JSON.stringify({\n      status: 'ok', aktion: E.aktion, quelle: E.quelle,\n      dateien_in_drive_aktualisiert: E.dateienSchreiben,\n      datenbank_url: dbUrl,\n      ...obj\n    }, null, 2);\n  }\n}\nreturn [{ json: { antwort, contentType: ct } }];\n"
+      },
+      "id": "3210b237-2e28-4d9a-b952-d5e2468ddb29",
+      "name": "Antwort bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.antwort }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "={{ $json.contentType }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "718ae3d8-d290-468b-bf64-004b3edcd1e1",
+      "name": "Antwort senden",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        6240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Einrichtung\n1. Google-Drive-Ordner anlegen, **Ordner-ID** in Node *Eingabe prüfen* (`folderId`) eintragen. Dort auch Schreib-/Lese-E-Mails (`schreiber`, `leser`) und die Start-Hersteller (`seed`) pflegen.\n2. Zugangsdaten verbinden: Google Drive OAuth2, Google Sheets OAuth2, Anthropic API, SerpApi, Header-Auth für den Webhook.\n3. Workflow einmal manuell starten: legt die Tabelle an (falls nicht vorhanden), recherchiert bis zu 5 Hersteller und schreibt JSON + HTML nach Drive.\n4. Danach aktivieren (Publish), damit Zyklus und Webhook laufen.",
+        "height": 330,
+        "width": 760,
+        "color": 4
+      },
+      "id": "0542df76-f1cb-423e-bfcd-3ec19453d325",
+      "name": "Hinweis 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Trigger (alternativ)\nManuell, zyklisch (Montag 06:00) und Webhook starten denselben Ablauf. Manuell/zyklisch = Aktion *recherche*. Der Webhook nimmt `aktion` im JSON-Body entgegen: init, lesen, erstellen, aendern, loeschen, schreiben, recherche.",
+        "height": 160,
+        "width": 520,
+        "color": 5
+      },
+      "id": "84ef8fd9-32e1-46db-97ab-66e4cfc61e86",
+      "name": "Hinweis 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Agent-Modul\nRecherchiert Hersteller im Internet (Websuche + Webseite lesen), liefert strukturierte Daten. Maximal 50 Datensätze je Kategorie, Dubletten werden übersprungen.",
+        "height": 150,
+        "width": 700,
+        "color": 6
+      },
+      "id": "5ee2618a-8df4-4b92-bf9d-1208f97f9805",
+      "name": "Hinweis 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2960,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell starten": {
+      "main": [
+        [
+          {
+            "node": "Eingabe prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zyklisch starten": {
+      "main": [
+        [
+          {
+            "node": "Eingabe prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Portal": {
+      "main": [
+        [
+          {
+            "node": "Eingabe prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eingabe prüfen": {
+      "main": [
+        [
+          {
+            "node": "DB suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB suchen": {
+      "main": [
+        [
+          {
+            "node": "DB bestimmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB bestimmen": {
+      "main": [
+        [
+          {
+            "node": "DB vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "DB bereit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB anlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB anlegen": {
+      "main": [
+        [
+          {
+            "node": "DB verschieben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB verschieben": {
+      "main": [
+        [
+          {
+            "node": "DB bereit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB bereit": {
+      "main": [
+        [
+          {
+            "node": "Aktion wählen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Berechtigungen vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Berechtigungen vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Berechtigung setzen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aktion wählen": {
+      "main": [
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Prüfung",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Änderung vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Änderung vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Prüfung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bestand lesen Prüfung": {
+      "main": [
+        [
+          {
+            "node": "Recherche?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche?": {
+      "main": [
+        [
+          {
+            "node": "Ziele bestimmen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zeilen prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ziele bestimmen": {
+      "main": [
+        [
+          {
+            "node": "Ziele vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ziele vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche-Agent": {
+      "main": [
+        [
+          {
+            "node": "Zeilen prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zeilen prüfen": {
+      "main": [
+        [
+          {
+            "node": "Zeilen vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zeilen vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Datensätze anhängen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensätze anhängen": {
+      "main": [
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Änderung vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Datensatz aktualisieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensatz aktualisieren": {
+      "main": [
+        [
+          {
+            "node": "Bestand lesen Ausgabe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bestand lesen Ausgabe": {
+      "main": [
+        [
+          {
+            "node": "Ausgabe bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ausgabe bauen": {
+      "main": [
+        [
+          {
+            "node": "Dateien schreiben?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dateien schreiben?": {
+      "main": [
+        [
+          {
+            "node": "Dateien suchen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dateien suchen": {
+      "main": [
+        [
+          {
+            "node": "Dateien zuordnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dateien zuordnen": {
+      "main": [
+        [
+          {
+            "node": "Datei vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datei vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Datei aktualisieren",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datei hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datei aktualisieren": {
+      "main": [
+        [
+          {
+            "node": "Dateien zusammenführen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datei hochladen": {
+      "main": [
+        [
+          {
+            "node": "Dateien zusammenführen",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Dateien zusammenführen": {
+      "main": [
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antwort bauen": {
+      "main": [
+        [
+          {
+            "node": "Antwort senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Chat-Modell": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Websuche": {
+      "ai_tool": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webseite lesen": {
+      "ai_tool": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ausgabeformat": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

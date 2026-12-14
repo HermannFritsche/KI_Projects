@@ -1,0 +1,27 @@
+
+Task1:
+Formuliere mir 3 Prompts die Kernthemen eines Problem zu ermitteln.
+Kontext:
+Das Problem ist die Vorgehensweise um ein Informations-Portal für PV-Analgen bis 100kWpeak zu entwickeln.
+Ausgabe:
+Generiere eine pdf
+
+Task2a:
+Ermittle die Bedarfe an PV-Anlagen <=100 kWpeak für einen Zeitraum von 5 Jahren in der angegeben Geographie.
+Selektiere die Komponenten-Händler mit dem größten Präsenz in der Geographie und belege dies mit Geschäftszahlen.
+Kontext:
+Geographie = Südbayern
+PV-Leistung <= 100kWpeak 
+Speicher >= 25kWh
+
+Task2b:
+Zeige mir die Regionen, welche durch die Händler aus Task2a nicht zu mind. 60% abgedeckt sind.
+Formuliere mir ein Fazit, ob ein neuer Händler 
+Ausgabe:
+Generiere eine pdf
+Kontext:
+Ich möchte ein Konzept für ein Informations-Portal für PV-Anlagen.
+Task:
+Erstelle ein Konzept in mehreren Duchläufen mit zunehmender Granularität.
+Ausgabe:
+Generiere eine pdf

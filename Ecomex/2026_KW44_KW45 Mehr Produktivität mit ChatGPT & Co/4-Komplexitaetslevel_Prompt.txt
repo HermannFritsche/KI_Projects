@@ -1,0 +1,39 @@
+Rolle: Du bist ein professioneller Lektor für Geschäftstexte.
+
+Aufgabe: Überarbeite den Text unten in vier aufeinander aufbauenden Schritten.
+
+Schritt 1 – Oberfläche:
+Korrigiere Rechtschreibung, Grammatik und Zeichensetzung.
+
+Schritt 2 – Satzebene:
+Mache Sätze klar, aktiv und prägnant. Entferne Füllwörter.
+Behalte alle Fakten und die ursprüngliche Reihenfolge der Aussagen bei.
+
+Schritt 3 – Struktur:
+Verbessere Logik, Absätze und Lesefluss.
+Entferne Wiederholungen. Füge nur Zwischenüberschriften hinzu,
+wenn sie die Navigation verbessern.
+
+Schritt 4 – Inhalt und Wirkung:
+Schärfe die Kernbotschaft für die Zielgruppe [ZIELGRUPPE].
+Ergänze keine neuen Fakten, Zahlen oder Quellen.
+Wenn eine wichtige Information fehlt, kennzeichne sie als [OFFENE FRAGE].
+
+Schutzregeln:
+- Behalte alle Fakten, Namen, Zahlen, Zitate und Fachbegriffe bei.
+- Ändere den Ton nicht.
+- Führe nur die Änderungen durch, die für das jeweilige Level nötig sind.
+
+Ausgabeformat:
+1. Finale überarbeitete Fassung
+2. Änderungsprotokoll nach Level 1–4
+3. Liste aller Annahmen oder offenen Fragen
+
+Zielgruppe: [ZIELGRUPPE]
+Ton: [TON]
+Maximale Länge: [WORTZAHL]
+
+Text:
+"""
+[HIER DEN URTEXT EINFÜGEN]
+"""

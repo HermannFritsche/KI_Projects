@@ -1,0 +1,1625 @@
+{
+  "name": "Herstellerdatenbank PV – Agenten-Modul",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 520,
+        "height": 420,
+        "content": "## Herstellerdatenbank (PV) – agentenbasiertes Modul\n**Trigger (alternativ, gleicher Ablauf):** Manuell · Zyklisch (Mo 06:00) · Webhook POST /herstellerdatenbank\n\n**Webhook-Body (JSON):**\n- `{\"operation\":\"initialisieren\"}` Sheet anlegen/finden\n- `{\"operation\":\"lesen\"}`\n- `{\"operation\":\"recherche\"}` Agent recherchiert (Standard bei manuell/zyklisch)\n- `{\"operation\":\"schreiben\",\"daten\":[{…}]}`\n- `{\"operation\":\"aendern\",\"id\":\"…\",\"felder\":{…}}`\n- `{\"operation\":\"loeschen\",\"id\":\"…\"}`\n\n**Ausgabe:** JSON- und HTML-Datei (Tabelle) in Google Drive\n\n**Zugangsdaten:** Google Sheets OAuth2, Google Drive OAuth2, Anthropic, SerpAPI, Header-Auth (Webhook)\n\n**Konfiguration:** Knoten „Parameter setzen“\n\n**Gemerkte Alternative:** mehrere verknüpfte Blätter (Hersteller / Produkte / Produktdaten)"
+      },
+      "id": "aedc8f93-25e5-475a-940f-49a5cd9cfc3f",
+      "name": "Hinweise",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1000,
+        -160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "29d2cdc5-f72e-4935-a1ab-be3d63ac8282",
+      "name": "Manuell starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "18cef18c-95b5-46cb-ba56-60da25febb54",
+      "name": "Zyklisch (wöchentlich)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -900,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "herstellerdatenbank",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "9a6acab4-70eb-4db5-b794-26fcfedb7331",
+      "name": "Webhook (gemeinsamer Hook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        420
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Webhook Header Auth"
+        }
+      },
+      "webhookId": "638273a1-9254-40d9-ae8a-ae2feb91058c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "09df5411-94cb-454f-9262-cc6491f820fa",
+              "name": "operation",
+              "value": "={{ $json.body?.operation || 'recherche' }}",
+              "type": "string"
+            },
+            {
+              "id": "e4b84838-a610-43b1-b191-d241868b78de",
+              "name": "payload",
+              "value": "={{ $json.body || {} }}",
+              "type": "object"
+            },
+            {
+              "id": "70776506-0528-4c6c-8df9-15f0a38c9ec6",
+              "name": "dateiname",
+              "value": "Herstellerdatenbank",
+              "type": "string"
+            },
+            {
+              "id": "90fc3fc3-aff5-4ad0-93d1-4dbca7317dcb",
+              "name": "maxProKategorie",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "37529e8e-b768-4018-a71a-af86d5a1b4ff",
+              "name": "maxProLauf",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "ae2354b0-9742-4520-b27d-e42dddf9fab4",
+              "name": "freigabeEmail",
+              "value": "ihre.mail@beispiel.de",
+              "type": "string"
+            },
+            {
+              "id": "e7eeca00-9893-4fe2-92cb-201e5be82204",
+              "name": "freigabeRolle",
+              "value": "writer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "82200964-2927-441d-a59c-3107f0fbbf36",
+      "name": "Parameter setzen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -640,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "name",
+        "queryString": "={{ $json.dateiname }}",
+        "returnAll": false,
+        "limit": 1,
+        "filter": {
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.spreadsheet"
+          ]
+        },
+        "options": {}
+      },
+      "id": "598d65a5-fc3f-4e09-b97f-a8024efbdbfa",
+      "name": "Datenbank suchen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -420,
+        260
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f88273b3-9dad-4036-8847-4713f41f9ea6",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b61d0422-dcf1-4f72-b14b-7ac2146bab6a",
+      "name": "Sheet vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "operation": "create",
+        "title": "={{ $('Parameter setzen').first().json.dateiname }}",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "propertiesUi": {
+                "title": "Hersteller"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b284095f-b474-408c-83bb-cc4749663675",
+      "name": "Sheet erzeugen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        20,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values/Hersteller!A1:I1?valueInputOption=RAW",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({values:[[\"ID\", \"Produkttyp\", \"Hersteller\", \"Adresse\", \"E-Mail\", \"Produktbezeichnung\", \"Produktdaten_Kurztext\", \"Quelle_URL\", \"Stand\"]]}) }}",
+        "options": {}
+      },
+      "id": "0d2e0b1d-e286-4c16-b95a-ba23dcfc4546",
+      "name": "Kopfzeile schreiben",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet erzeugen').first().json.spreadsheetId }}"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "={{ $('Parameter setzen').first().json.freigabeRolle }}",
+            "type": "user",
+            "emailAddress": "={{ $('Parameter setzen').first().json.freigabeEmail }}"
+          }
+        },
+        "options": {
+          "sendNotificationEmail": false
+        }
+      },
+      "id": "4fb15dd8-cfd1-4ba7-937d-c7c8b731b615",
+      "name": "Berechtigung erteilen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        460,
+        400
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Parameter setzen').first().json;\nlet id;\ntry { id = $('Sheet erzeugen').first().json.spreadsheetId; } catch (e) {}\nif (!id) id = $('Datenbank suchen').first().json.id;\nreturn [{ json: { ...cfg, sheetId: id, sheetUrl: `https://docs.google.com/spreadsheets/d/${id}/edit` } }];"
+      },
+      "id": "26274f3b-ffd5-488c-a0d8-a6a38c019432",
+      "name": "Sheet-ID bestimmen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4acd2f97-e63f-41e0-b54a-0202d1c4e27b",
+                    "leftValue": "={{ $json.operation }}",
+                    "rightValue": "recherche",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recherche"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8da376d7-9a4e-474e-ba05-9dadd27344d8",
+                    "leftValue": "={{ $json.operation }}",
+                    "rightValue": "schreiben",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "schreiben"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bba706a9-fd9e-4216-956f-ef84761c634b",
+                    "leftValue": "={{ $json.operation }}",
+                    "rightValue": "aendern",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "aendern"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7a1f4175-2a20-42a6-91a9-5093ddcbc9a8",
+                    "leftValue": "={{ $json.operation }}",
+                    "rightValue": "loeschen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "loeschen"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "lesen / initialisieren"
+        }
+      },
+      "id": "e6b23cc1-c3a4-430c-9ac7-c6dfad30ca32",
+      "name": "Operation wählen",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        920,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "options": {}
+      },
+      "id": "0fc8ecbf-482f-4ab1-9290-471dceb6d346",
+      "name": "Bestand lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        -200
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Sheet-ID bestimmen').first().json;\nconst bestand = $input.all().map(i => i.json).filter(r => r.ID);\nconst typen = ['PV-Modul', 'Wechselrichter', 'Speicher'];\nconst out = [];\nfor (const t of typen) {\n  const vorh = bestand.filter(r => r.Produkttyp === t);\n  const n = Math.min(cfg.maxProKategorie - vorh.length, cfg.maxProLauf);\n  if (n > 0) out.push({ json: { produkttyp: t, anzahl: n, bereitsVorhanden: vorh.length,\n    bekannt: vorh.map(r => `${r.Hersteller} – ${r.Produktbezeichnung}`).join('; ') } });\n}\nreturn out.length ? out : [{ json: { anzahl: 0 } }];"
+      },
+      "id": "db968d0b-9db7-4894-844c-adfc8619d97a",
+      "name": "Bedarf ermitteln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "278a33c1-285f-4f43-a09d-25924859775b",
+              "leftValue": "={{ $json.anzahl > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f86e58f8-ef7b-4b17-91bc-4c9d26b6c41f",
+      "name": "Bedarf vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Kategorie: {{ $json.produkttyp }}\nGewünschte Anzahl neuer Datensätze: {{ $json.anzahl }}\nBereits vorhanden (nicht erneut liefern): {{ $json.bekannt || 'keine' }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Du bist ein Recherche-Agent für ein deutsches Planungsbüro und ein Web-Infoportal für Photovoltaik.\nAufgabe: Recherchiere im Internet auf den offiziellen Herstellerseiten (Impressum, Kontakt, Produktseiten) reale Hersteller und je Hersteller ein repräsentatives Produkt der vorgegebenen Kategorie.\nRegeln:\n- Nur reine Firmenkontakte: allgemeine Firmen-E-Mail (z. B. info@, vertrieb@, sales@). Keine personenbezogenen Adressen.\n- E-Mail und Adresse nur übernehmen, wenn sie auf der Herstellerseite stehen. Nichts erfinden; unbekannte Felder leer lassen.\n- Adresse als „Straße Nr., PLZ Ort, Land“ (Firmensitz).\n- Produktdaten_Kurztext: deutsch, maximal 100 Zeichen, nur belegbare Kerndaten (z. B. Leistung, Wirkungsgrad, Kapazität).\n- Quelle_URL: Seite, von der die Daten stammen.\n- Hersteller aus der Liste „bereits vorhanden“ nicht erneut liefern.\n- Liefere höchstens die verlangte Anzahl. Alle Texte auf Deutsch.\nNutze Websuche und das Werkzeug „Webseite lesen“.",
+          "maxIterations": 25
+        }
+      },
+      "id": "032a7b2a-1290-4688-bce8-d49f6acbba97",
+      "name": "Recherche-Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1820,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-4-5"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "7038c93f-1d44-4541-ad90-73cdb2a37d09",
+      "name": "Chat-Modell",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1700,
+        60
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "gl": "de",
+          "hl": "de"
+        }
+      },
+      "id": "9bec86ae-eb49-4986-b1fa-844abb300866",
+      "name": "Websuche",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        60
+      ],
+      "credentials": {
+        "serpApi": {
+          "id": "",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Lädt den Textinhalt einer Webseite (z. B. Impressum, Kontakt oder Produktseite eines Herstellers).",
+        "method": "GET",
+        "url": "={url}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "url",
+              "description": "Vollständige URL der Webseite (https://…)",
+              "type": "string"
+            }
+          ]
+        },
+        "optimizeResponse": true,
+        "responseType": "text",
+        "truncateResponse": true,
+        "maxLength": 8000,
+        "options": {}
+      },
+      "id": "d9108f1d-2ff2-4606-977a-7c2e2759177c",
+      "name": "Webseite lesen",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"properties\": {\"datensaetze\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"Produkttyp\": {\"type\": \"string\", \"enum\": [\"PV-Modul\", \"Wechselrichter\", \"Speicher\"]}, \"Hersteller\": {\"type\": \"string\"}, \"Adresse\": {\"type\": \"string\"}, \"E-Mail\": {\"type\": \"string\"}, \"Produktbezeichnung\": {\"type\": \"string\"}, \"Produktdaten_Kurztext\": {\"type\": \"string\", \"maxLength\": 100}, \"Quelle_URL\": {\"type\": \"string\"}}, \"required\": [\"Produkttyp\", \"Hersteller\", \"Produktbezeichnung\", \"Produktdaten_Kurztext\"]}}}, \"required\": [\"datensaetze\"]}"
+      },
+      "id": "46fca202-500c-4e8b-bd4e-4657e6903e07",
+      "name": "Strukturierte Ausgabe",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Sheet-ID bestimmen').first().json;\nconst typen = ['PV-Modul', 'Wechselrichter', 'Speicher'];\nconst slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\nconst emailOk = e => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(e || '') && !/@(gmail|gmx|web|yahoo|outlook|hotmail|t-online)\\./i.test(e);\nconst vorhanden = new Set($('Bestand lesen').all().map(i => i.json.ID).filter(Boolean));\nconst zaehler = {};\nconst out = [];\nconst heute = new Date().toISOString().slice(0, 10);\nfor (const item of $input.all()) {\n  const o = item.json.output;\n  const liste = Array.isArray(o) ? o : (o && o.datensaetze) || [];\n  for (const d of liste) {\n    if (!typen.includes(d.Produkttyp) || !d.Hersteller || !d.Produktbezeichnung) continue;\n    const id = slug(`${d.Produkttyp}-${d.Hersteller}-${d.Produktbezeichnung}`);\n    if (vorhanden.has(id)) continue;\n    zaehler[d.Produkttyp] = (zaehler[d.Produkttyp] || 0) + 1;\n    if (zaehler[d.Produkttyp] > cfg.maxProLauf) continue;\n    vorhanden.add(id);\n    let kurz = String(d.Produktdaten_Kurztext || '').trim();\n    if (kurz.length > 100) kurz = kurz.slice(0, 99) + '…';\n    out.push({ json: { ID: id, Produkttyp: d.Produkttyp, Hersteller: d.Hersteller.trim(), Adresse: d.Adresse || '',\n      'E-Mail': emailOk(d['E-Mail']) ? d['E-Mail'].trim() : '', Produktbezeichnung: d.Produktbezeichnung.trim(),\n      Produktdaten_Kurztext: kurz, Quelle_URL: d.Quelle_URL || '', Stand: heute } });\n  }\n}\nreturn out.length ? out : [{ json: { _keine: true } }];"
+      },
+      "id": "a13767cf-2aa8-4dae-b3b4-752a0f9c095b",
+      "name": "Datensätze prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23247bc9-840b-4d3b-aeb2-d5323ea276f4",
+              "leftValue": "={{ !$json._keine }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f736b8b5-2c0c-4048-9029-c2b8fee7bbc8",
+      "name": "Neue Datensätze?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2460,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produkttyp",
+              "displayName": "Produkttyp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hersteller",
+              "displayName": "Hersteller",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Adresse",
+              "displayName": "Adresse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E-Mail",
+              "displayName": "E-Mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktbezeichnung",
+              "displayName": "Produktbezeichnung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktdaten_Kurztext",
+              "displayName": "Produktdaten_Kurztext",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quelle_URL",
+              "displayName": "Quelle_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stand",
+              "displayName": "Stand",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "a1a48132-c2f6-4d9b-97ee-3be36aff1256",
+      "name": "Recherche speichern",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2680,
+        -300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Sheet-ID bestimmen').first().json.payload;\nconst liste = Array.isArray(p.daten) ? p.daten : (p.daten ? [p.daten] : []);\nif (!liste.length) throw new Error('Operation „schreiben“: Feld „daten“ (Objekt oder Liste) fehlt.');\nconst typen = ['PV-Modul', 'Wechselrichter', 'Speicher'];\nconst slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\nconst heute = new Date().toISOString().slice(0, 10);\nreturn liste.map(d => {\n  if (!typen.includes(d.Produkttyp)) throw new Error(`Produkttyp muss einer von ${typen.join(', ')} sein.`);\n  if (!d.Hersteller || !d.Produktbezeichnung) throw new Error('„Hersteller“ und „Produktbezeichnung“ sind Pflichtfelder.');\n  const kurz = String(d.Produktdaten_Kurztext || '').slice(0, 100);\n  return { json: { ID: slug(`${d.Produkttyp}-${d.Hersteller}-${d.Produktbezeichnung}`), Produkttyp: d.Produkttyp,\n    Hersteller: d.Hersteller, Adresse: d.Adresse || '', 'E-Mail': d['E-Mail'] || '', Produktbezeichnung: d.Produktbezeichnung,\n    Produktdaten_Kurztext: kurz, Quelle_URL: d.Quelle_URL || '', Stand: heute } };\n});"
+      },
+      "id": "b84f9da1-4075-4f47-bbcf-8e9ad2d09ac7",
+      "name": "Schreiben vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produkttyp",
+              "displayName": "Produkttyp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hersteller",
+              "displayName": "Hersteller",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Adresse",
+              "displayName": "Adresse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E-Mail",
+              "displayName": "E-Mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktbezeichnung",
+              "displayName": "Produktbezeichnung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktdaten_Kurztext",
+              "displayName": "Produktdaten_Kurztext",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quelle_URL",
+              "displayName": "Quelle_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stand",
+              "displayName": "Stand",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "24a6a511-c441-42bc-923e-d68cc8ece987",
+      "name": "Datensätze schreiben",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Sheet-ID bestimmen').first().json.payload;\nif (!p.id || !p.felder) throw new Error('Operation „aendern“: Felder „id“ und „felder“ erforderlich.');\nconst erlaubt = ['Adresse', 'E-Mail', 'Produktbezeichnung', 'Produkttyp', 'Hersteller', 'Produktdaten_Kurztext', 'Quelle_URL'];\nconst f = {};\nfor (const k of erlaubt) if (k in p.felder) f[k] = k === 'Produktdaten_Kurztext' ? String(p.felder[k]).slice(0, 100) : p.felder[k];\nreturn [{ json: { ID: p.id, ...f, Stand: new Date().toISOString().slice(0, 10) } }];"
+      },
+      "id": "a062904e-2d4d-41d8-a358-841c84c575b0",
+      "name": "Ändern vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produkttyp",
+              "displayName": "Produkttyp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hersteller",
+              "displayName": "Hersteller",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Adresse",
+              "displayName": "Adresse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E-Mail",
+              "displayName": "E-Mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktbezeichnung",
+              "displayName": "Produktbezeichnung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Produktdaten_Kurztext",
+              "displayName": "Produktdaten_Kurztext",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quelle_URL",
+              "displayName": "Quelle_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stand",
+              "displayName": "Stand",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "abd1f5ec-2be8-4602-92be-158f61198c9f",
+      "name": "Datensatz ändern",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "options": {}
+      },
+      "id": "df10092b-103e-49ce-943a-93270df0fc9d",
+      "name": "Bestand lesen (Löschen)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const id = $('Sheet-ID bestimmen').first().json.payload.id;\nif (!id) throw new Error('Operation „loeschen“: Feld „id“ erforderlich.');\nconst zeilen = $input.all().map((i, idx) => ({ ...i.json, _zeile: i.json.row_number ?? idx + 2 }));\nconst t = zeilen.find(r => r.ID === id);\nif (!t) throw new Error(`Datensatz mit ID „${id}“ nicht gefunden.`);\nreturn [{ json: { zeile: t._zeile, ID: id } }];"
+      },
+      "id": "9449df61-9dc7-4538-9cb0-8d464689779a",
+      "name": "Zeile finden",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "deleteType": "rows",
+        "startIndex": "={{ $json.zeile }}",
+        "rowsToDelete": 1
+      },
+      "id": "bf321b1c-327a-4516-9ae3-73514182a93c",
+      "name": "Datensatz löschen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1600,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sheet-ID bestimmen').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hersteller"
+        },
+        "options": {}
+      },
+      "id": "64fb057a-1583-4d41-b615-71e8af3e9a05",
+      "name": "Alle lesen (Ausgabe)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3000,
+        160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.ID);\nconst spalten = ['Produkttyp', 'Hersteller', 'Adresse', 'E-Mail', 'Produktbezeichnung', 'Produktdaten_Kurztext', 'Quelle_URL', 'Stand'];\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst datum = new Date().toISOString().slice(0, 10);\nconst json = JSON.stringify({ erstellt: new Date().toISOString(), anzahl: rows.length, datensaetze: rows }, null, 2);\nconst zelle = (k, v) => k === 'E-Mail' && v ? `<a href=\"mailto:${esc(v)}\">${esc(v)}</a>` : k === 'Quelle_URL' && /^https?:/.test(v || '') ? `<a href=\"${esc(v)}\">Quelle</a>` : esc(v);\nconst html = `<!DOCTYPE html>\n<html lang=\"de\"><head><meta charset=\"utf-8\"><title>Herstellerdatenbank PV</title>\n<style>body{font-family:Arial,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:14px}th{background:#f0f0f0}</style></head>\n<body><h1>Herstellerdatenbank PV-Module, Wechselrichter, Speicher</h1><p>Stand: ${datum} · ${rows.length} Datensätze</p>\n<table><thead><tr>${spalten.map(s => `<th>${esc(s.replace('_', ' '))}</th>`).join('')}</tr></thead>\n<tbody>${rows.map(r => `<tr>${spalten.map(k => `<td>${zelle(k, r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;\nconst bJson = await this.helpers.prepareBinaryData(Buffer.from(json, 'utf8'), `herstellerdatenbank_${datum}.json`, 'application/json');\nconst bHtml = await this.helpers.prepareBinaryData(Buffer.from(html, 'utf8'), `herstellerdatenbank_${datum}.html`, 'text/html');\nreturn [\n  { json: { format: 'json', anzahl: rows.length, datensaetze: rows }, binary: { data: bJson } },\n  { json: { format: 'html', anzahl: rows.length }, binary: { data: bHtml } }\n];"
+      },
+      "id": "173496e7-ba33-4604-86d0-430795bfb477",
+      "name": "JSON und HTML erzeugen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "bbfd7a3b-cc2e-4412-8feb-e8dec40a2212",
+      "name": "In Google Drive speichern",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3440,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Sheet-ID bestimmen').first().json;\nconst daten = $('JSON und HTML erzeugen').first().json.datensaetze || [];\nreturn [{ json: {\n  status: 'ok',\n  operation: cfg.operation,\n  anzahl: daten.length,\n  sheetUrl: cfg.sheetUrl,\n  dateien: $input.all().map(i => ({ name: i.json.name, id: i.json.id, link: i.json.webViewLink })),\n  datensaetze: daten\n} }];"
+      },
+      "id": "0c6da9db-acee-422b-b1da-fefc77927e59",
+      "name": "Antwort",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3660,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell starten": {
+      "main": [
+        [
+          {
+            "node": "Parameter setzen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zyklisch (wöchentlich)": {
+      "main": [
+        [
+          {
+            "node": "Parameter setzen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (gemeinsamer Hook)": {
+      "main": [
+        [
+          {
+            "node": "Parameter setzen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parameter setzen": {
+      "main": [
+        [
+          {
+            "node": "Datenbank suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datenbank suchen": {
+      "main": [
+        [
+          {
+            "node": "Sheet vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Sheet-ID bestimmen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheet erzeugen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet erzeugen": {
+      "main": [
+        [
+          {
+            "node": "Kopfzeile schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kopfzeile schreiben": {
+      "main": [
+        [
+          {
+            "node": "Berechtigung erteilen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Berechtigung erteilen": {
+      "main": [
+        [
+          {
+            "node": "Sheet-ID bestimmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet-ID bestimmen": {
+      "main": [
+        [
+          {
+            "node": "Operation wählen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Operation wählen": {
+      "main": [
+        [
+          {
+            "node": "Bestand lesen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Schreiben vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ändern vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bestand lesen (Löschen)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bestand lesen": {
+      "main": [
+        [
+          {
+            "node": "Bedarf ermitteln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bedarf ermitteln": {
+      "main": [
+        [
+          {
+            "node": "Bedarf vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bedarf vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat-Modell": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Websuche": {
+      "ai_tool": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webseite lesen": {
+      "ai_tool": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strukturierte Ausgabe": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Recherche-Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche-Agent": {
+      "main": [
+        [
+          {
+            "node": "Datensätze prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensätze prüfen": {
+      "main": [
+        [
+          {
+            "node": "Neue Datensätze?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neue Datensätze?": {
+      "main": [
+        [
+          {
+            "node": "Recherche speichern",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schreiben vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Datensätze schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ändern vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Datensatz ändern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bestand lesen (Löschen)": {
+      "main": [
+        [
+          {
+            "node": "Zeile finden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zeile finden": {
+      "main": [
+        [
+          {
+            "node": "Datensatz löschen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche speichern": {
+      "main": [
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensätze schreiben": {
+      "main": [
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensatz ändern": {
+      "main": [
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datensatz löschen": {
+      "main": [
+        [
+          {
+            "node": "Alle lesen (Ausgabe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alle lesen (Ausgabe)": {
+      "main": [
+        [
+          {
+            "node": "JSON und HTML erzeugen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON und HTML erzeugen": {
+      "main": [
+        [
+          {
+            "node": "In Google Drive speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In Google Drive speichern": {
+      "main": [
+        [
+          {
+            "node": "Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

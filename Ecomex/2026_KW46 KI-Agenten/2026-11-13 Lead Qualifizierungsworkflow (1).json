@@ -1,0 +1,544 @@
+{
+  "name": "2026-11-13 Lead Qualifizierungsworkflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Trigger: Kontaktformular\n\n\n"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -528,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "d6e5fa8e-3813-4388-b014-59008605e2e1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## AI Agent\n\nSoll bewerten, wie qualifiziert der eingehende Lead ist"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -96,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "0004333f-d601-4298-a643-863c281bfffc",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Neuen Lead in CRM (Google Sheets) eintragen"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        496,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "c9918aef-08a7-4066-99ac-203abd692d90",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## KI Assistent schreibt ne Antwortmail zurück"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        800,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "8e1fff35-44e7-448d-9818-871326715e66",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9040c9e1-37bb-4361-b6f4-6f71b3198d7a",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        176
+      ],
+      "id": "5d6bde33-5d3f-4ffb-8059-66ee7a7493dc",
+      "name": "Webhook",
+      "webhookId": "9040c9e1-37bb-4361-b6f4-6f71b3198d7a"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ec58d3f-804e-408e-88c1-61f5cc9722bf",
+              "name": "Name",
+              "value": "={{ $json.body.data.fields[0].value }}",
+              "type": "string"
+            },
+            {
+              "id": "7d59bfc7-b920-4d2f-9ccd-0aff1a21235f",
+              "name": "Email",
+              "value": "={{ $json.body.data.fields[1].value }}",
+              "type": "string"
+            },
+            {
+              "id": "16370629-94cc-4984-aebf-18b84fd7464d",
+              "name": "Firma",
+              "value": "={{ $json.body.data.fields[2].value }}",
+              "type": "string"
+            },
+            {
+              "id": "4b5c0914-f8e4-448d-8b64-d4fd0abf2fdd",
+              "name": "Kundenanliegen",
+              "value": "={{ $json.body.data.fields[3].value }}",
+              "type": "string"
+            },
+            {
+              "id": "f515ffeb-fa06-4d71-a49e-23ea6449c782",
+              "name": "Budget",
+              "value": "={{ $json.body.data.fields[4].options.find(option => option.id === $json.body.data.fields[4].value[0])?.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -304,
+        176
+      ],
+      "id": "d26022fa-5cce-4ab8-a25b-da0ca0f34b7f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Bewerte für uns den folgenden Lead:\nName: {{ $json.Name }}\nEmail: {{ $json.Email }}\nFirma: {{ $json.Firma }}\nKundenanliegen: {{ $json.Kundenanliegen }}\nBudget: {{ $json.Budget }}",
+        "options": {
+          "systemMessage": "Du bist der Vertriebsagent für ecomex.\nWir sind Anbieter für KI Trainings.\n\nLeads sind für uns qualifiziert wenn:\n - Das Budget mindestens bei 1500€ liegt\n - Es um KI Trainings geht\n - Mind. 5 TeilnehmerInnen trainiert werden sollen\n\nAntworte immer beginnend mit QUALIFIZIERT oder NICHT QUALIFIZIERT, basierend auf deiner Einschätzung."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        176
+      ],
+      "id": "2a01c098-dfaa-4125-af9c-ab1ee67ef038",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        384
+      ],
+      "id": "6590fc8a-d2fa-4b13-b768-5b3cff245aa1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "etUMWyC41AOzL6Qx",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.data.createdAt }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -16,
+        384
+      ],
+      "id": "d913c5a4-cd67-4494-80bf-d564f14f648e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1i7GGa8HhU5CdCQiTJuoLdvH5W7P-jBgfEO2syRrLidU",
+          "mode": "list",
+          "cachedResultName": "Tally Lead Tracking",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1i7GGa8HhU5CdCQiTJuoLdvH5W7P-jBgfEO2syRrLidU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tabellenblatt1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1i7GGa8HhU5CdCQiTJuoLdvH5W7P-jBgfEO2syRrLidU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Edit Fields').item.json.Name }}",
+            "Email": "={{ $('Edit Fields').item.json.Email }}",
+            "Firma": "={{ $('Edit Fields').item.json.Firma }}",
+            "Anliegen": "={{ $('Edit Fields').item.json.Kundenanliegen }}",
+            "Budget": "={{ $('Edit Fields').item.json.Budget }}",
+            "AI Agent Bewertung zur Qualifizierung des Leads": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Firma",
+              "displayName": "Firma",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Anliegen",
+              "displayName": "Anliegen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Agent Bewertung zur Qualifizierung des Leads",
+              "displayName": "AI Agent Bewertung zur Qualifizierung des Leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        176
+      ],
+      "id": "58f13337-8c08-473e-9a30-2c8d77955183",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bWVzdEm8JPdhJT0N",
+          "name": "Google Sheets Felix"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9a441ce7-a6ee-4143-95fc-48e15073fdcb",
+              "leftValue": "={{ $('AI Agent').item.json.output.startsWith('QUALIFIZIERT') }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        512,
+        176
+      ],
+      "id": "bfd05f13-5139-4a6d-9a67-67d9c4105f2f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        80
+      ],
+      "id": "f2f54b6f-878e-490f-b281-18e5ba4cb1ea",
+      "name": "Send a message",
+      "webhookId": "c8906fe9-12cc-4f33-bf4e-9a8319efb7cb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "94aLgnPlA63VQqZb",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        752,
+        64
+      ],
+      "id": "c76e89e7-332f-411d-b10b-9862a10d6cbf",
+      "name": "AI Agent1"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.ecomex-training.de",
+            "user-agent": "Tally Webhooks",
+            "content-length": "1890",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "baggage": "sentry-environment=production,sentry-release=248526d9e71bef58ab616f7511de907debd6f0e5,sentry-public_key=c17ee4982b124541ae255c0c2f93d48f,sentry-trace_id=93f5cdc0374c4317a8419fcacb4255a0,sentry-org_id=407628,sentry-transaction=%2Fr%2F%5Bid%5D,sentry-sampled=false,sentry-sample_rand=0.3815609428746708,sentry-sample_rate=0",
+            "content-type": "application/json",
+            "sentry-trace": "93f5cdc0374c4317a8419fcacb4255a0-bad0b835912486d4-0",
+            "via": "1.1 Caddy",
+            "x-forwarded-for": "34.96.41.21",
+            "x-forwarded-host": "n8n.ecomex-training.de",
+            "x-forwarded-proto": "https"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "eventId": "1e972a2d-25b8-494f-8ef5-e9504e4084a4",
+            "eventType": "FORM_RESPONSE",
+            "createdAt": "2026-11-13T10:55:26.212Z",
+            "data": {
+              "responseId": "xVWWAqE",
+              "submissionId": "xVWWAqE",
+              "respondentId": "MeBDqWY",
+              "locale": null,
+              "formId": "bZjgJ1",
+              "formName": "Lead Qualifizierung",
+              "createdAt": "2026-11-13T10:55:26.000Z",
+              "submissionPdfUrl": "https://api.tally.so/forms/bZjgJ1/submissions/xVWWAqE/pdf?accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWJtaXNzaW9uSWQiOiJ4VldXQXFFIiwiZm9ybUlkIjoiYlpqZ0oxIiwiaWF0IjoxNzk0NTY3MzI2fQ.3ZYuyGDrmMG7D6Xx2HUbGujNS7ugjxp8k6GojAIAl-M&signature=c495d098ffca0d7c346fc67aab7bb460a79bcf94e16547333e54b0bab9671974",
+              "submissionPreviewUrl": "https://tally.so/forms/bZjgJ1/submissions/xVWWAqE/preview?accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWJtaXNzaW9uSWQiOiJ4VldXQXFFIiwiZm9ybUlkIjoiYlpqZ0oxIiwiaWF0IjoxNzk0NTY3MzI2fQ.3ZYuyGDrmMG7D6Xx2HUbGujNS7ugjxp8k6GojAIAl-M&signature=c495d098ffca0d7c346fc67aab7bb460a79bcf94e16547333e54b0bab9671974",
+              "fields": [
+                {
+                  "key": "question_p4Zley",
+                  "label": "Wie heißt du?",
+                  "type": "INPUT_TEXT",
+                  "value": "Felix"
+                },
+                {
+                  "key": "question_1GB1W4",
+                  "label": "Wie lautet deine Email-Adresse",
+                  "type": "INPUT_EMAIL",
+                  "value": "felix.ra.test@gmail.com"
+                },
+                {
+                  "key": "question_M8G91E",
+                  "label": "Wie heißt deine Firma?",
+                  "type": "INPUT_TEXT",
+                  "value": "Felixs Firma"
+                },
+                {
+                  "key": "question_J8BN1z",
+                  "label": "Womit können wir dir helfen?",
+                  "type": "TEXTAREA",
+                  "value": "Ich brauche eine KI Schulung für 10 Kollegen. Diese soll eine Woche dauern."
+                },
+                {
+                  "key": "question_gWORbM",
+                  "label": "Wie hoch ist dein Budget?",
+                  "type": "DROPDOWN",
+                  "value": [
+                    "9762462c-5893-4c61-8486-ab47ccc9ccd5"
+                  ],
+                  "options": [
+                    {
+                      "id": "2733ab7d-804f-4c28-8b48-ab9127e562d2",
+                      "text": "unter 500€"
+                    },
+                    {
+                      "id": "b60ea9bd-6e9a-4573-b394-66c4ce507b8d",
+                      "text": "500€ bis 2.500€"
+                    },
+                    {
+                      "id": "9762462c-5893-4c61-8486-ab47ccc9ccd5",
+                      "text": "2.500€ bis 10.000€"
+                    },
+                    {
+                      "id": "5e7cb4e2-065b-4beb-bb5c-e3ad88bb5241",
+                      "text": "> 10.000€"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "webhookUrl": "https://n8n.ecomex-training.de/webhook-test/9040c9e1-37bb-4361-b6f4-6f71b3198d7a",
+          "executionMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3dbf09e9-1146-497f-b64d-07029c854563",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1470c2f1121770ad4bfadc3e4278ebca88bb4adda024d67f39ea12da465488e6"
+  },
+  "nodeGroups": [],
+  "id": "S7uWkl55anGWF2wf",
+  "tags": []
+}

@@ -1,0 +1,725 @@
+{
+  "name": "1.2. Formular zur Mitarbeiterzufriedenheit",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Beispiel 1: Formular zur Mitarbeiterzufriedenheit",
+        "height": 784,
+        "width": 1776,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        400,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "2c02b806-dedb-4a56-9d77-2c2cd871c115",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "formTitle": "Mitarbeiterzufriedenheit",
+        "formDescription": "Vielen Dank, dass Sie an unserer Umfrage zur Mitarbeiterzufriedenheit teilnehmen. Diese wird berücksichtigt in der Unternehmensentwicklung. ",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Abteilung",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "Product"
+                  },
+                  {
+                    "option": "Marketing"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Wie zufrieden sind Sie allgemein bei uns im Unternehmen",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sehr zufrieden"
+                  },
+                  {
+                    "option": "Zufrieden"
+                  },
+                  {
+                    "option": "Okay. "
+                  },
+                  {
+                    "option": "Gar nicht zufrieden. "
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. ",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        1008,
+        432
+      ],
+      "id": "0c0e658d-2dbd-4f2b-a9f7-47578924ec33",
+      "name": "Mitarbeiterzufriedenheit. / On form submission",
+      "webhookId": "61694aa1-4697-451c-8100-b78c62bd58f5"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d8c9cbb5-b985-4f24-96d2-02de3ef284e3",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Product",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Product"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0fc8ff1b-04bd-4ca2-ab32-06b11d2fb877",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9ea54470-1163-4b72-83ac-81e1cf29448c",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Marketing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Marketing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1232,
+        416
+      ],
+      "id": "c1fe1b0d-0478-46c5-aeb3-3551057a57e1",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "felix.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Product",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        240
+      ],
+      "id": "0554ecf4-52c2-4aff-9386-5c97c4868b2a",
+      "name": "Send a message",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "94aLgnPlA63VQqZb",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "felix.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Marketing",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        432
+      ],
+      "id": "c83c0bfd-516c-4422-9c42-26736d012bab",
+      "name": "Send a message1",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef"
+    },
+    {
+      "parameters": {
+        "content": "## Beispiel 1: Formular zur Mitarbeiterzufriedenheit\n\n### Was macht dieser Workflow?\nMitarbeiter füllen ein Formular aus. Je nach Abteilung wird das Feedback\nautomatisch per Gmail an die zuständige Stelle weitergeleitet.\n\n---\n\n### Schritt-für-Schritt Erklärung\n\n**1. On Form Submission - Der Auslöser**\n- Ein n8n-Formular wird an Mitarbeiter verschickt\n- Sobald jemand das Formular abschickt, startet der Workflow automatisch\n- Im Formular wird u.a. die Abteilung abgefragt (Product / Sales / Marketing)\n\n**2. Switch - Die Weiche**\n- Liest die Abteilung aus dem Formular aus\n- Leitet den Datenstrom in den passenden Pfad:\n  - `Product` → Pfad 1\n  - `Sales` → Pfad 2\n  - `Marketing` → Pfad 3\n\n**3. Send a Message (Gmail) - Die Weiterleitung**\n- Jeder Pfad endet in einem Gmail-Node\n- Das Feedback wird automatisch per E-Mail an die zuständige Abteilung gesendet\n- Jede Abteilung bekommt nur ihr eigenes Feedback\n\n---\n\n### Kernkonzept für Teilnehmer\n\n> Der Switch-Node ist das Herzstück - er ersetzt manuelle Weiterleitung.\n> Statt dass jemand Formulare sortiert und weiterleitet, passiert das\n> vollautomatisch basierend auf der Antwort im Formular.\n\n---\n\n### Erweiterungsideen\n- Weitere Abteilungen im Switch ergänzen\n- Slack-Nachricht statt Gmail verwenden\n- Antwort-E-Mail an den Mitarbeiter als Bestätigung schicken\n\n\n",
+        "height": 1040,
+        "width": 896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        80
+      ],
+      "typeVersion": 1,
+      "id": "1a3b3ba5-f425-4d86-a43e-bdb0be556d6a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "formTitle": "Mitarbeiterzufriedenheit",
+        "formDescription": "Vielen Dank, dass Sie an unserer Umfrage zur Mitarbeiterzufriedenheit teilnehmen. Diese wird berücksichtigt in der Unternehmensentwicklung. ",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Abteilung",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "Product"
+                  },
+                  {
+                    "option": "Marketing"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Wie zufrieden sind Sie allgemein bei uns im Unternehmen",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sehr zufrieden"
+                  },
+                  {
+                    "option": "Zufrieden"
+                  },
+                  {
+                    "option": "Okay."
+                  },
+                  {
+                    "option": "Unzufrieden"
+                  },
+                  {
+                    "option": "Sehr unzufrieden"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. ",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Wie ist Ihre Mail Adresse?",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        112,
+        1504
+      ],
+      "id": "fbc8d878-1880-4d65-ab5a-f2b8efdc1869",
+      "name": "Mitarbeiterzufriedenheit. / On form submission1",
+      "webhookId": "147c60ba-2aba-41e4-808a-ba0310dbbb8c"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d8c9cbb5-b985-4f24-96d2-02de3ef284e3",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Product",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Product"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0fc8ff1b-04bd-4ca2-ab32-06b11d2fb877",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9ea54470-1163-4b72-83ac-81e1cf29448c",
+                    "leftValue": "={{ $json.Abteilung }}",
+                    "rightValue": "Marketing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Marketing"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        1488
+      ],
+      "id": "9c06f6de-02fc-40f8-8380-145b945f41c5",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "sendTo": "felix.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Marketing",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        624
+      ],
+      "id": "dc6a4b7e-94e4-4716-8e97-1a616eefb710",
+      "name": "Send a message4",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GpcKI5D657Q7TcoD",
+          "name": "Gmail account Philipp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "philipp.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Sales",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        1488
+      ],
+      "id": "ce79d442-d580-443c-894e-00c451092ef4",
+      "name": "Head of Sales",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GpcKI5D657Q7TcoD",
+          "name": "Gmail account Philipp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "felix.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Product",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        1296
+      ],
+      "id": "6de083f0-498f-48ea-8f78-09581a5d01e2",
+      "name": "Head of Product",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef"
+    },
+    {
+      "parameters": {
+        "sendTo": "philipp.ecomex@gmail.com",
+        "subject": "Feedback Abteilung Marketing",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        1696
+      ],
+      "id": "6ef71dac-f064-446c-89df-2843e43acbed",
+      "name": "Head of Marketing",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef"
+    },
+    {
+      "parameters": {
+        "content": "# 🔴 Erweiterung – Mitarbeiterformular  ·  Vorlage für jede Erweiterung",
+        "height": 80,
+        "width": 2320,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        1168
+      ],
+      "id": "e68262c9-3b91-42e6-9c1e-9936254885b5",
+      "name": "Titel"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "56fce4c5-2363-426b-b01f-33bc238e266c",
+              "leftValue": "={{ $json['Wie zufrieden sind Sie allgemein bei uns im Unternehmen'] }}",
+              "rightValue": "Sehr unzufrieden",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        2128
+      ],
+      "id": "89db4d8d-1593-4b1e-a86d-e284ff1ac2de",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "content": "## 5 · Eskalations-Check (parallel!)\n**Funktion:** Prüft – unabhängig von der Abteilung – ob es sehr unzufriedenes Feedback ist.\n\n**Baustein:** `If`\n\n**Konfiguration:**\n• Bedingung: `{{ $json['Allgemeine Zufriedenheit'] }}` *is equal to* `Sehr unzufrieden`\n• Verbindung: **direkt vom Formular** (nicht hinter dem Switch!)\n\n**Warum:** „Sehr unzufrieden“ kann in jeder Abteilung auftreten – darum hängt der If parallel am Formular.",
+        "height": 500,
+        "width": 300
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1920
+      ],
+      "id": "3d96ee71-778d-4326-96d5-054a5e81e636",
+      "name": "Zettel If"
+    },
+    {
+      "parameters": {
+        "sendTo": "philipp.ecomex@gmail.com",
+        "subject": "=⚠️ Eskalation – sehr unzufrieden  {{ $json.Abteilung }}",
+        "message": "=Folgendes Feedback hat in Abteilung  {{ $json.Abteilung }} zur Unzufriedenheit geführt: {{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        2112
+      ],
+      "id": "645e685b-b4fc-4b40-aecf-ed6c728e991c",
+      "name": "Geschäftsführung/ HR",
+      "webhookId": "ae302392-f292-4daf-99f1-8944b2125e60"
+    },
+    {
+      "parameters": {
+        "sendTo": "philipp.ecomex@gmail.com",
+        "subject": "=Feedback Abteilung  {{ $('Mitarbeiterzufriedenheit. / On form submission1').item.json.Abteilung }}",
+        "message": "={{ $json['Bitte beschreiben Sie, wie zufrieden Sie in Ihrer Abteilung sind. '] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        1968
+      ],
+      "id": "69bc34bd-4c6a-48e6-8c31-c29cc4e45db9",
+      "name": "Sammelpostfach",
+      "webhookId": "ccdd5af9-4310-4595-91e4-d8195292fdef"
+    },
+    {
+      "parameters": {
+        "content": "## 4 · Sammelpostfach (Fallback)\n**Funktion:** Fängt Feedback ohne feste Zuordnung auf.\n\n**Baustein:** `Gmail` am **Extra-Output** des Switch\n\n**Konfiguration:**\n• To: allgemeine Adresse (z. B. feedback@…)\n• Subject: `=Feedback ohne Zuordnung – Abteilung: {{ $json.Abteilung }}`\n• Message: `={{ $json['Feedback zur Abteilung'] }}`\n\n**Warum:** Ohne diesen Zweig gingen Tech-/HR-Rückmeldungen verloren.",
+        "height": 496,
+        "width": 340
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        1888
+      ],
+      "id": "1bbeb8ef-ea32-4500-8ffc-2b18b6882a98",
+      "name": "Zettel Fallback"
+    },
+    {
+      "parameters": {
+        "content": "## 6 · Eskalations-Mail\n**Funktion:** Meldet sehr unzufriedenes Feedback zusätzlich an die Leitung.\n\n**Baustein:** `Gmail` am **true**-Ausgang des If\n\n**Konfiguration:**\n• To: Leitungs-/HR-Adresse\n• Subject: `=⚠️ Eskalation – sehr unzufrieden (Abteilung: {{ $json.Abteilung }})`\n• Message: `={{ $json['Feedback zur Abteilung'] }}`\n\n**Warum:** Kritisches Feedback braucht schnelle Aufmerksamkeit – unabhängig vom normalen Weg. Anonymität bleibt: keine Personendaten, nur der Text.",
+        "height": 516,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        2304
+      ],
+      "id": "1fb3abbc-6f7c-4cb4-a97b-990a2e14a475",
+      "name": "Zettel Eskalationsmail"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mitarbeiterzufriedenheit. / On form submission": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mitarbeiterzufriedenheit. / On form submission1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Head of Product",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Head of Sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Head of Marketing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sammelpostfach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Geschäftsführung/ HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5e359f3-7acf-4d87-8186-817590799f07",
+  "meta": {
+    "instanceId": "1470c2f1121770ad4bfadc3e4278ebca88bb4adda024d67f39ea12da465488e6"
+  },
+  "nodeGroups": [],
+  "id": "I1kES5kHCNwtSvpv",
+  "tags": [
+    {
+      "updatedAt": "2026-11-04T09:22:25.488Z",
+      "createdAt": "2026-11-04T09:22:25.488Z",
+      "id": "tP8mYxefvImIWkrB",
+      "name": "ecomex n8n Agenten Woche"
+    }
+  ]
+}
